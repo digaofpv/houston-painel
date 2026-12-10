@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Controle do painel</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d13;--card:#12151e;--linha:#232a3a;--tinta:#e8ecf4;--apagado:#8a93a8;--gelo:#7fd4ff;--sol:#ffb454;--alerta:#ff5d73;--ok:#7be0a3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tinta);font:15px/1.5 'Segoe UI',system-ui,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:28px 20px 60px;display:flex;flex-direction:column;gap:22px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+h1{margin:0;font-size:1.7rem}
+h2{margin:0 0 12px;font-size:1.05rem}
+.sub{color:var(--apagado);font-size:.9rem}
+.grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+section{background:var(--card);border:1px solid var(--linha);border-radius:12px;padding:18px 20px;min-width:0}
+p{margin:0 0 10px}
+.apagado{color:var(--apagado)}
+.linha{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button{font:inherit;color:var(--tinta);background:#1b2130;border:1px solid var(--linha);border-radius:8px;padding:7px 13px;cursor:pointer}
+button:hover{border-color:var(--apagado)}
+button:disabled{opacity:.45;cursor:default;border-color:var(--linha)}
+button.forte{background:var(--tinta);color:#000;border-color:var(--tinta)}
+button.perigo{border-color:var(--alerta);color:var(--alerta)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gelo);outline-offset:2px}
+input[type=text],input[type=number],select{font:inherit;color:var(--tinta);background:#0b0d13;border:1px solid var(--linha);border-radius:8px;padding:7px 10px;min-width:0}
+code{font-family:Consolas,monospace;background:#0b0d13;border:1px solid var(--linha);border-radius:6px;padding:1px 6px;word-break:break-all}
+.codigo{font:600 2.6rem/1 Consolas,monospace;letter-spacing:.18em}
+.qr{width:150px;height:150px;border-radius:8px;overflow:hidden;background:#fff;flex:none}
+.qr svg{width:100%;height:100%;display:block}
+.tag{display:inline-block;border-radius:99px;padding:1px 10px;font-size:.82rem;border:1px solid var(--linha)}
+.tag.ok{color:var(--ok);border-color:var(--ok)} .tag.nao{color:var(--sol);border-color:var(--sol)} .tag.erro{color:var(--alerta);border-color:var(--alerta)}
+ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+li{display:flex;justify-content:space-between;gap:10px;align-items:center}
+label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+label input[type=number]{width:90px}
+#aviso{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--tinta);color:#000;border-radius:8px;padding:9px 16px;font-weight:600;max-width:90vw}
+/* cartão do Deck (lista de teclas do celular) */
+section.larga{grid-column:1 / -1}
+.dk-gr{border:1px solid var(--linha);border-radius:10px;padding:12px 14px 10px;margin-bottom:12px}
+.dk-gr-topo{display:grid;grid-template-columns:auto 220px minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:6px}
+.dk-gr input[type=text],.dk-gr select{width:100%}
+.dk-n{font-size:.9rem}
+.dk-tk{display:grid;grid-template-columns:auto 40px 150px minmax(0,1fr) minmax(0,1.25fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--linha)}
+.dk-mv{display:flex;gap:4px;align-items:center}
+.dk-mini{padding:5px 9px;line-height:1.2}
+.dk-ic{width:40px;height:40px;border:1px solid var(--linha);border-radius:9px;background:#0b0d13;padding:7px;color:var(--tinta)}
+.dk-ic svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.dk-ic svg .ch{fill:currentColor;stroke:none} .dk-ic svg .fi{stroke-width:2}
+.dk-cam{grid-column:3 / -1;display:grid;grid-template-columns:minmax(0,1fr) 250px auto;gap:8px;align-items:center}
+.dk-cam.dk-um{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.dk-cam.dk-at{grid-template-columns:minmax(0,1fr) auto 290px}
+.dk-cam input.pegando{border-color:var(--sol);outline:2px solid var(--sol);outline-offset:2px}
+button.dk-ic{display:block;cursor:pointer} .dk-ic.foto{padding:0;overflow:hidden} .dk-ic.foto img{display:block;width:100%;height:100%;object-fit:contain}
+.dk-vazio{padding:8px 0;border-top:1px solid var(--linha)}
+.dk-pst{grid-column:3 / -1;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.dk-pasta-topo{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px;padding:10px 14px;border:1px solid var(--sol);border-radius:10px}
+#dk-problemas{margin:4px 0 12px;color:var(--sol);font-size:.92rem;gap:2px}
+#dk-problemas li{justify-content:flex-start}
+#dk-problema{color:var(--sol)}
+select:focus-visible{outline:2px solid var(--gelo);outline-offset:2px}
+[hidden]{display:none!important}
+@media (max-width:900px){.dk-tk{grid-template-columns:auto 40px minmax(0,1fr) auto}.dk-tk .dk-f-ico{display:none}.dk-tk .dk-f-acao{grid-column:2 / -1}.dk-cam{grid-column:1 / -1;grid-template-columns:minmax(0,1fr) auto}.dk-cam input{grid-column:1 / -1}.dk-pst{grid-column:1 / -1}.dk-gr-topo{grid-template-columns:auto minmax(0,1fr) auto}.dk-n{display:none}}
+@media (max-width:820px){.grade{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="titulo">Controle do painel</h1>
+    <span class="sub" id="resumo"></span>
+  </header>
+
+  <div class="grade">
+    <section>
+      <h2>Parear o celular</h2>
+      <div class="linha" style="align-items:flex-start;flex-wrap:nowrap">
+        <div class="qr" id="qr"></div>
+        <div>
+          <p>No S10, aponte a câmera para o QR ou abra o endereço e digite o código.</p>
+          <p id="enderecos"></p>
+          <div class="codigo" id="codigo">······</div>
+          <p class="apagado" id="codigo-vence"></p>
+          <p id="parear-trava" style="color:var(--alerta)" role="alert" hidden></p>
+          <button type="button" id="btn-codigo">Gerar outro código</button>
+        </div>
+      </div>
+      <h2 style="margin-top:18px">Aparelhos pareados</h2>
+      <ul id="aparelhos"></ul>
+    </section>
+
+    <section>
+      <h2>Conta da Anthropic <span class="tag" id="conta-tag"></span></h2>
+      <p class="apagado" id="conta-pacote" hidden>Nesta versão o uso vem da <b>estimativa pelos registros do Claude Code deste PC</b>: os tokens são contados com exatidão e a porcentagem da cota é aproximada. O login da conta não faz parte desta versão. O número oficial pode chegar pela status line do Claude Code (opcional, só no terminal).</p>
+      <p class="apagado" id="conta-texto">O uso real (sessão e semana) vem da sua conta. O login é feito por você no navegador e o token fica só neste PC, em <code>dados\auth.json</code>. Esse caminho não é oficial e pode parar de funcionar; nesse caso o painel passa a estimar pelos logs locais.</p>
+      <div id="conta-desligada">
+        <p><button type="button" class="forte" id="btn-login">1. Abrir o login</button></p>
+        <div class="linha"><input type="text" id="login-codigo" placeholder="2. Cole aqui o código que o site mostrar" style="flex:1" autocomplete="off"><button type="button" id="btn-concluir">Conectar</button></div>
+      </div>
+      <div id="conta-ligada" hidden><button type="button" class="perigo" id="btn-sair-conta">Desconectar a conta</button></div>
+      <p id="uso-agora" style="margin-top:12px"></p>
+    </section>
+
+    <section>
+      <h2>Hooks do Claude Code <span class="tag" id="hooks-tag"></span></h2>
+      <p class="apagado">Os hooks avisam o painel em tempo real: prompt enviado, ferramenta em uso, pedido de permissão e fim de resposta. A instalação só acrescenta entradas em <code id="hooks-arq"></code> e guarda um backup antes. Os hooks que você já tem ficam como estão.</p>
+      <p id="hooks-info"></p>
+      <div class="linha"><button type="button" class="forte" id="btn-hooks">Instalar hooks</button><button type="button" id="btn-hooks-rem">Remover hooks</button></div>
+    </section>
+
+    <section>
+      <h2>Testar o painel</h2>
+      <p class="apagado">Força um estado por 60 segundos, sem depender do Claude Code.</p>
+      <div class="linha" id="testes"></div>
+      <div class="linha" style="margin-top:10px">
+        <button type="button" data-t="comemorar">Tarefa concluída</button>
+        <button type="button" data-t="fala">Fala normal</button>
+        <button type="button" data-t="aviso">Aviso importante</button>
+        <button type="button" data-t="lista">Barra com lista</button>
+        <button type="button" data-t="orbita">Barra sem lista</button>
+        <button type="button" data-t="normal">Voltar ao normal</button>
+      </div>
+      <p style="margin-top:12px"><a href="/" target="_blank" rel="noopener" style="color:var(--gelo)">Ver o painel aqui no PC</a></p>
+    </section>
+
+    <section>
+      <h2>Ajustes</h2>
+      <label>Nome do app <input type="text" id="cfg-nome" style="width:160px"></label>
+      <label>Tema do painel <select id="cfg-tema" aria-describedby="cfg-tema-dica"></select></label>
+      <p class="apagado" id="cfg-tema-dica" style="margin:-2px 0 10px">Troca as cores da cena do Cosmo. Vale no celular assim que você salva.</p>
+      <label>Visual das abas <select id="cfg-abas" aria-describedby="cfg-abas-dica"></select></label>
+      <p class="apagado" id="cfg-abas-dica" style="margin:-2px 0 10px">Desenho das abas Uso e Mixer, as páginas ao lado da tela do Cosmo. Vale no celular assim que você salva.</p>
+      <label>Pastas do Deck abrem como <select id="cfg-pastas" aria-describedby="cfg-pastas-dica"></select></label>
+      <p class="apagado" id="cfg-pastas-dica" style="margin:-2px 0 10px">Como uma tecla-pasta mostra as teclas de dentro. Página: troca as teclas do Deck pelas da pasta. Popup: abre uma folha por cima do Deck. Gaveta: abre embaixo da primeira fileira (pasta com 3 grupos abre como página). Vale no celular assim que você salva.</p>
+      <label>Cansado a partir de (% de uso) <input type="number" id="cfg-limiteCansado" min="1" max="100"></label>
+      <p style="margin:10px 0 4px">Limites que deixam o mascote cansado</p>
+      <p class="apagado" style="margin:0 0 6px">Desmarque um limite esgotado (por exemplo a semana do Fable) para o Cosmo voltar a reagir aos outros. Ele continua aparecendo no painel e o aviso de oxigênio baixo continua.</p>
+      <ul id="cansado-lista"><li class="apagado">Ainda sem dados de uso.</li></ul>
+      <label>Dormir depois de (minutos sem atividade) <input type="number" id="cfg-minutosDormir" min="1" max="240"></label>
+      <label>Intenso com (ferramentas por minuto) <input type="number" id="cfg-intensoFerramentas" min="2" max="60"></label>
+      <label>Brilho do painel trabalhando (%) <input type="number" id="cfg-brilho" min="5" max="100"></label>
+      <label>Brilho do painel ocioso (%) <input type="number" id="cfg-brilhoOcioso" min="5" max="100"></label>
+      <label>Brilho do painel dormindo (%) <input type="number" id="cfg-brilhoDormindo" min="5" max="100"></label>
+      <label>Escurecer com o PC parado há (minutos; 0 = nunca) <input type="number" id="cfg-pcParadoMin" min="0" max="240"></label>
+      <label>Brilho do painel com o PC parado (%) <input type="number" id="cfg-brilhoPcParado" min="5" max="100"></label>
+      <p class="apagado" style="margin:-2px 0 10px">PC parado = ninguém mexeu no teclado nem no mouse do PC nesse tempo. Não escurece com o Claude esperando resposta, e um toque no painel devolve o brilho por 1 minuto. <span id="cfg-pcParado-agora"></span></p>
+      <label>Fonte dos títulos e números grandes <select id="cfg-fonteTitulo"></select></label>
+      <label>Fonte dos textos <select id="cfg-fonteTexto"></select></label>
+      <label>Fonte das etiquetas e números pequenos <select id="cfg-fonteMono"></select></label>
+      <p class="apagado" style="margin:-2px 0 10px">Fontes próprias: ponha arquivos .woff2, .woff, .ttf ou .otf (até 8 MB) na <a href="#" id="btn-fontes-pasta">pasta das fontes</a> e escolha aqui; "Padrão" volta à do painel. Vale no celular assim que você salva.</p>
+      <label>Esconder nomes de arquivo e comandos no balão <input type="checkbox" id="cfg-privacidade"></label>
+      <button type="button" class="forte" id="btn-cfg" disabled title="Esperando os ajustes chegarem do agente">Salvar ajustes</button>
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1)">
+        <label for="cfg-pastaQuadros" style="display:block;margin-bottom:6px">Pasta dos quadros exportados do Resolve</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="text" id="cfg-pastaQuadros" maxlength="130" spellcheck="false" autocomplete="off" style="flex:1;min-width:0" aria-describedby="cfg-pastaQuadros-dica">
+          <button type="button" id="btn-pastaQuadros">Gravar</button>
+        </div>
+        <p class="apagado" id="cfg-pastaQuadros-dica" style="margin:8px 0 0">Onde as teclas "Quadro PNG" e "Quadro JPG" do Deck gravam. Tem de ser o caminho completo de uma pasta num disco deste PC (por exemplo D:\Quadros); se ela não existir, o agente cria. Em branco volta à pasta padrão, <span id="cfg-pastaQuadros-padrao"></span>. Só muda por aqui, nunca pelo celular.</p>
+      </div>
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1)">
+        <label for="cfg-clima-busca" style="display:block;margin-bottom:6px">Clima (ao lado da data e na página do PC) <span class="tag" id="cfg-clima-tag"></span></label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="text" id="cfg-clima-busca" maxlength="60" spellcheck="false" autocomplete="off" placeholder="Nome da cidade" style="flex:1;min-width:0" aria-describedby="cfg-clima-dica">
+          <button type="button" id="btn-clima-buscar">Procurar</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px" id="cfg-clima-lista-cx" hidden>
+          <select id="cfg-clima-lista" style="flex:1;min-width:0" aria-label="Cidades encontradas"></select>
+          <button type="button" class="forte" id="btn-clima-usar">Usar esta</button>
+        </div>
+        <p class="apagado" id="cfg-clima-dica" style="margin:8px 0 0">Vem do open-meteo.com, grátis e sem conta. Do PC sai só a posição aproximada da cidade escolhida (e, na busca, o nome que você escrever aqui). Desligado enquanto nenhuma cidade estiver escolhida; com o painel aberto, atualiza a cada 15 minutos.</p>
+        <button type="button" class="perigo" id="btn-clima-desligar" style="margin-top:8px" hidden>Desligar o clima</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Mixer (Voicemeeter) <span class="tag" id="mx-tag"></span></h2>
+      <p class="apagado">Escolha quais canais aparecem no celular e que nome cada um tem. O teto é o volume máximo que o celular consegue pôr num fader.</p>
+      <ul id="mx-lista"></ul>
+      <label style="margin-top:12px">Teto dos faders (dB, de -20 a +12) <input type="number" id="mx-teto" min="-20" max="12" step="1"></label>
+      <button type="button" class="forte" id="btn-mx">Salvar mixer</button>
+    </section>
+
+    <section class="larga">
+      <h2>Deck (teclas do celular) <span class="tag" id="dk-tag"></span></h2>
+      <p class="apagado">As teclas da página Deck do painel. Até <b>3 grupos</b> com até <b>5 teclas</b> cada; grupo com 1 ou 2 teclas fica com teclas largas e, com 3 grupos, as fileiras ficam mais baixas. Nada muda no celular enquanto você edita: só o <b>Salvar Deck</b> grava, e aí as teclas trocam na hora.</p>
+      <p class="apagado">Uma tecla pode ser uma <b>pasta</b>: no celular ela abre outras teclas (de novo até 3 grupos de 5), e você edita essas teclas em "Editar as teclas da pasta". São até <b>6 pastas</b> e não existe pasta dentro de pasta. A forma de abrir (página, popup ou gaveta) se escolhe em Ajustes.</p>
+      <p class="apagado">As teclas de <b>página do Resolve</b> levam à página e trazem o Resolve para a frente; a da página em que ele está fica acesa. <b>Salvar o projeto</b> salva sem trazer o Resolve para a frente e confirma na própria tecla. As duas só agem com um projeto aberto.</p>
+      <p class="apagado">Os <b>marcadores</b> entram no ponto atual, como a tecla M do Resolve, e funcionam com a timeline tocando (o Resolve vem para a frente; tocando, o marcador cai perto de um segundo depois do toque). <b>Cópia</b> duplica a timeline com a data e a hora no nome e volta para a original; <b>Nova versão</b> sobe o número (v11 vira v12) e fica na cópia. <b>Quadro PNG / JPG</b> grava o quadro do visor na pasta dos quadros (em Ajustes), só nas páginas Edit, Cut e Color. Com a timeline tocando, o Resolve não atende páginas, Salvar, cópia nem quadro: a tecla avisa e é só parar e apertar de novo.</p>
+      <p class="apagado"><b>Renderizar a fila</b> manda o Resolve renderizar o que está pronto ou parado na fila da página Deliver e mostra o andamento na própria tecla; o que já foi concluído ou falhou fica de fora, e montar a fila continua sendo no Resolve. No fim a tecla fica em "Pronto" até um toque e o mascote comemora. <b>Parar o render</b> pede um segundo toque em até 3 s. Durante um render as outras teclas do Resolve avisam que ele está renderizando. <b>Carregar um layout salvo</b> troca o espaço de trabalho por um layout salvo no Resolve (Workspace → Layout Presets → Save Layout as Preset…): escreva o nome igual ao do Resolve ou use "Ler do Resolve". Um layout devolve junto Dual Screen, Timeline cheia e Clean Feed.</p>
+      <p class="apagado">As teclas de <b>reprodução</b> mexem no menu Playback do Resolve e funcionam com a timeline tocando (o Resolve vem para a frente). <b>Proxies</b>, <b>Cache</b> e <b>Meia resolução</b> ligam e desligam com um toque: proxies ↔ originais da câmera, Render Cache None ↔ Smart, reprodução Full ↔ Half. As outras escolhem um item direto, e fica acesa a do item em uso. O Render Cache só se troca nas páginas Edit e Color. Com teclas do Resolve no Deck, a linha de estado do painel passa a dizer o projeto, a timeline e a página (com a privacidade ligada, só a página).</p>
+      <p class="apagado">O celular não sabe o que cada tecla faz: ele recebe só o desenho e avisa qual foi apertada. Em "Outro programa…", o caminho fica guardado só neste PC; a tecla abre o programa ou, se ele já estiver aberto, traz a janela para a frente. Escolha entre os programas abertos agora ou cole o caminho do .exe.</p>
+      <p class="apagado"><b>Uma pasta ou um arquivo do PC</b>: a pasta abre no Explorer (se já estiver aberta, a janela vem para a frente) e o arquivo abre no programa padrão dele, como um duplo clique. Programas, scripts, instaladores e atalhos (.lnk) não entram como arquivo: para programa existe "Outro programa…". <b>Atalho de teclado</b>: a tecla aperta um atalho no PC (até três de Ctrl, Shift e Alt, mais uma tecla; sem a tecla Windows e sem digitar texto). Ele vai para a janela que estiver na frente, ou só para o Resolve, que vem para a frente antes. A janela do Claude nunca recebe atalho do Deck. Os atalhos que o Windows ou o navegador tomam para si (Ctrl+Shift+Esc, Alt+Tab, Ctrl+W, Ctrl+T, Alt+F4) não chegam ao <b>Capturar</b>: escreva à mão, por exemplo <code>ctrl+shift+esc</code>.</p>
+      <p class="apagado"><b>Imagem própria</b>: clique no quadrinho do ícone (ou escolha "Imagem própria…" na lista de ícones) para usar uma imagem sua no lugar do desenho. Ela é reduzida para 128 pontos e fica guardada neste PC; logos com fundo transparente (PNG) ficam melhor.</p>
+      <p id="dk-problema" hidden></p>
+      <input type="file" id="dk-arq-img" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+      <div id="dk-ed"></div>
+      <ul id="dk-problemas"></ul>
+      <div class="linha">
+        <button type="button" id="btn-dk-grupo">+ Grupo</button>
+        <span style="flex:1"></span>
+        <button type="button" class="perigo" id="btn-dk-padrao">Voltar ao padrão</button>
+        <button type="button" id="btn-dk-anterior" title="Troca pela lista que estava em uso antes da última gravação">Versão anterior</button>
+        <button type="button" id="btn-dk-desfazer">Desfazer mudanças</button>
+        <button type="button" class="forte" id="btn-dk-salvar">Salvar Deck</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Resolve (teste do Deck) <span class="tag" id="rs-tag"></span></h2>
+      <p class="apagado">Troca o espaço de trabalho do DaVinci Resolve pelo menu Workspace, sem enviar teclas. É a base das teclas do Deck. A cada comando o Resolve vem para a frente; o Clean Feed só aparece no monitor enquanto o Resolve está na frente.</p>
+      <ul>
+        <li><span>Clean Feed <span class="apagado" id="rs-cleanfeed"></span></span><span class="linha"><button type="button" data-rs="cleanfeed" data-v="on">Ligar</button><button type="button" data-rs="cleanfeed" data-v="off">Desligar</button></span></li>
+        <li><span>Dual Screen <span class="apagado" id="rs-dual"></span></span><span class="linha"><button type="button" data-rs="dual" data-v="on">Ligar</button><button type="button" data-rs="dual" data-v="off">Desligar</button></span></li>
+        <li><span>Timeline em tela cheia <span class="apagado" id="rs-timeline"></span></span><span class="linha"><button type="button" data-rs="timeline" data-v="on">Ligar</button><button type="button" data-rs="timeline" data-v="off">Desligar</button></span></li>
+      </ul>
+      <p class="apagado" style="margin:10px 0 0">Um modo liga o que ele precisa: Clean Feed desliga o Dual Screen, Dual Screen desliga o Clean Feed e a timeline cheia liga o Dual Screen.</p>
+      <div class="linha" style="margin-top:12px"><button type="button" id="btn-rs-ler">Ler estado</button><span class="apagado" id="rs-info" role="status" style="flex:1;min-width:0"></span></div>
+      <h2 style="margin-top:18px">Abrir apps (teste do Deck)</h2>
+      <p class="apagado">Acesso rápido: abre o app ou, se ele já estiver aberto, traz a janela para a frente. Abrir o Resolve do zero leva uns 20 segundos.</p>
+      <div class="linha"><button type="button" data-app="resolve">DaVinci Resolve</button><button type="button" data-app="claude">Claude</button><span class="apagado" id="ap-info" role="status" style="flex:1;min-width:0"></span></div>
+    </section>
+
+    <section>
+      <h2>Agente</h2>
+      <p id="agente-info" class="apagado"></p>
+      <button type="button" class="perigo" id="btn-sair">Encerrar o agente</button>
+    </section>
+  </div>
+</main>
+<div id="aviso" hidden role="status"></div>
+
+<script src="deck-icones.js"></script>
+<script>
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var NOMES = { ocioso: 'Ocioso', trabalhando: 'Trabalhando', intenso: 'Intenso', aguardando: 'Aguardando', cansado: 'Cansado', dormindo: 'Dormindo' };
+  var cfgPreenchida = false, avisoT = null, mxChave = '', limChave = '', ignorados = [];
+  function avisar(t) { var a = $('aviso'); a.textContent = t; a.hidden = false; clearTimeout(avisoT); avisoT = setTimeout(function () { a.hidden = true; }, 4000); }
+  function post(acao, corpo) {
+    return fetch('/api/admin/' + acao, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-painel': '1' }, body: JSON.stringify(corpo || {}) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!j.ok) avisar(j.erro || 'Não deu certo.'); return j; })
+      .catch(function () { avisar('O agente não respondeu.'); return { ok: false }; });
+  }
+  function pct(j) { return j && typeof j.pct === 'number' ? Math.round(j.pct) + '%' : 'sem %'; }
+
+  // Resolve pelo menu. A página só mostra o último estado lido: ler de novo abre o menu do Resolve por um instante.
+  var RS = { cleanfeed: 'Clean Feed', dual: 'Dual Screen', timeline: 'Timeline cheia' }, rsRodando = false;
+  function rsBotoes(travar) { [].forEach.call(document.querySelectorAll('[data-rs],#btn-rs-ler'), function (b) { b.disabled = travar; }); }
+  var RS_OPC = { proxy: 'Proxy', cache: 'Render Cache', res: 'Resolução de reprodução' };
+  function rsComando(c) {
+    var p = String(c || '').split(' ');
+    if (p[0] === 'estado') return 'Leitura';
+    if (p[0] === 'definir') return (RS[p[1]] || p[1]) + ': ' + (p[2] === 'on' ? 'ligar' : 'desligar');
+    if (p[0] === 'alternar') return (RS[p[1]] || p[1]) + ': alternar';
+    if (p[0] === 'opcao') return (RS_OPC[p[1]] || p[1]) + ': ' + (p[2] === 'alternar' ? 'alternar' : p[2]);
+    if (p[0] === 'marcar') return 'Marcador ' + p[1];
+    return String(c || '');
+  }
+  function rsPintar(rs) {
+    var tag = $('rs-tag'), u = rs && rs.ultimo, r = u && u.resposta, e = r && (r.ok ? r : r.estado);
+    function rotulo(classe, texto) { tag.className = 'tag ' + classe; tag.textContent = texto; }
+    rsBotoes(rsRodando || !rs || !rs.disponivel || !!rs.ocupado);
+    var visivel = !!(e && e.monitores);          // só há estado para mostrar quando o Resolve respondeu com os menus
+    $('rs-cleanfeed').textContent = !visivel ? '' : e.cleanFeed ? '· ligado em ' + e.cleanFeed : '· desligado';
+    $('rs-dual').textContent = !visivel ? '' : e.dual ? '· ligado' : '· desligado';
+    $('rs-timeline').textContent = !visivel ? '' : e.timeline ? '· ligada' : '· desligada';
+    if (rsRodando) return;
+    if (!rs) { rotulo('nao', 'indisponível'); $('rs-info').textContent = 'Este agente está sem o módulo do Resolve.'; return; }
+    if (!rs.disponivel) { rotulo('erro', 'sem helper'); $('rs-info').textContent = rs.motivo; return; }
+    if (!u) { rotulo('', 'não lido'); $('rs-info').textContent = 'Ainda não li o estado nesta execução do agente.'; return; }
+    var hora = new Date(u.quando).toLocaleTimeString('pt-BR'), txt = rsComando(u.comando) + ' às ' + hora;
+    if (!r.ok) { rotulo('erro', 'erro'); $('rs-info').textContent = txt + ' · ' + (r.erro || 'falhou'); return; }
+    if (r.aberto === false) { rotulo('nao', 'fechado'); $('rs-info').textContent = txt + ' · o Resolve está fechado.'; return; }
+    rotulo('ok', 'aberto');
+    var mud = Array.isArray(r.mudou) ? r.mudou.map(function (m) { var p = String(m).split('='); return (p[1] === 'on' ? 'ligou ' : 'desligou ') + (RS[p[0]] || p[0]); }) : [];
+    var feito = u.comando === 'estado' ? 'só leitura' : Array.isArray(r.mudou) ? (mud.length ? mud.join(', ') : 'já estava assim')
+      : r.mudou === true ? 'trocou' + (r.valor ? ' para ' + r.valor : '') : r.mudou === false ? 'já estava assim' : 'feito';
+    $('rs-info').textContent = txt + ' · ' + feito + (typeof r.ms === 'number' ? ' · ' + (r.ms / 1000).toFixed(1).replace('.', ',') + ' s' : '');
+  }
+  // Acesso rápido aos apps: abre ou traz para a frente. Os nomes vêm do agente.
+  var AP = {}, apRodando = false;
+  function apBotoes(travar) { [].forEach.call(document.querySelectorAll('[data-app]'), function (b) { b.disabled = travar; }); }
+  function apPintar(ap) {
+    apBotoes(apRodando || !ap || !ap.disponivel || !!ap.ocupado);
+    if (ap && ap.apps) AP = ap.apps;
+    if (apRodando) return;
+    var info = $('ap-info'), u = ap && ap.ultimo;
+    if (!ap) { info.textContent = 'Este agente está sem o módulo de abrir apps.'; return; }
+    if (!ap.disponivel) { info.textContent = ap.motivo; return; }
+    if (!u) { info.textContent = ''; return; }
+    var r = u.resposta || {}, txt = (AP[u.app] || u.app) + ' às ' + new Date(u.quando).toLocaleTimeString('pt-BR') + ' · ';
+    if (!r.ok) { info.textContent = txt + (r.erro || 'falhou'); return; }
+    info.textContent = txt + (r.acao === 'abriu' ? 'abriu e veio para a frente' : 'já estava aberto, veio para a frente') + (typeof r.ms === 'number' ? ' · ' + (r.ms / 1000).toFixed(1).replace('.', ',') + ' s' : '');
+  }
+  function apMandar(app) {
+    if (apRodando) return;
+    apRodando = true; apBotoes(true); $('ap-info').textContent = 'Abrindo ' + (AP[app] || app) + '…';
+    post('app/abrir', { app: app }).then(function () { apRodando = false; atualizar(); });
+  }
+  function rsMandar(acao, corpo) {
+    if (rsRodando) return;
+    rsRodando = true; rsBotoes(true); $('rs-info').textContent = 'Falando com o Resolve…';
+    post(acao, corpo).then(function () { rsRodando = false; atualizar(); });
+  }
+
+  function atualizar() {
+    fetch('/api/admin/estado').then(function (r) { return r.json(); }).then(function (s) {
+      document.title = 'Controle · ' + s.nome; $('titulo').textContent = s.nome + ' · controle';
+      seguro('ajustes', function () { preencherAjustes(s); });
+      seguro('clima', function () { pintarClima(s.clima); });
+      seguro('fontes', function () { pintarFontes(s); });
+      if (s.pcParado !== undefined) $('cfg-pcParado-agora').textContent = s.pcParado && typeof s.pcParado.seg === 'number' ? 'Agora: ' + (s.pcParado.parado ? 'PC parado, painel escurecido' : 'última mexida no PC há ' + (s.pcParado.seg < 60 ? s.pcParado.seg + ' s' : Math.floor(s.pcParado.seg / 60) + ' min')) + '.' : '';
+      $('resumo').textContent = 'Mascote: ' + (NOMES[s.estado.estado] || s.estado.estado) + (s.estado.simulado ? ' (teste)' : '') + ' · sessões do Claude Code abertas: ' + s.estado.sessoes;
+      $('qr').innerHTML = s.qr || '';
+      $('enderecos').innerHTML = s.enderecos.length ? s.enderecos.map(function (e) { return '<code>' + esc(e.url) + '</code>'; }).join(' ') : '<span class="apagado">Nenhuma rede local encontrada.</span>';
+      var trava = s.pareamentoTravado || null;      // vários códigos errados seguidos: só "Gerar outro código" libera
+      $('codigo').textContent = s.codigo.valor || '······';
+      $('codigo-vence').hidden = !!trava;
+      $('codigo-vence').textContent = 'Vale por ' + Math.max(0, Math.round((s.codigo.expiraEm - Date.now()) / 60000)) + ' min e só uma vez.';
+      $('parear-trava').hidden = !trava;
+      if (trava) {
+        var tq = new Date(trava.em), hm = (tq.getHours() < 10 ? '0' : '') + tq.getHours() + ':' + (tq.getMinutes() < 10 ? '0' : '') + tq.getMinutes();
+        $('parear-trava').textContent = 'Pareamento travado: 8 códigos errados seguidos (último aparelho: ' + (trava.ip || 'desconhecido') + ', às ' + hm + '). Se não foi você, tem alguém na rede tentando parear. Clique em "Gerar outro código" para liberar.';
+      }
+      $('aparelhos').innerHTML = s.aparelhos.length ? s.aparelhos.map(function (a) {
+        return '<li><span>' + esc(a.nome) + ' <span class="tag ' + (a.online ? 'ok' : '') + '">' + (a.online ? 'conectado' : 'fora') + '</span></span><button type="button" data-rem="' + esc(a.id) + '">Remover</button></li>';
+      }).join('') : '<li class="apagado">Nenhum aparelho ainda.</li>';
+      var ligada = s.conta && s.conta.conectada;
+      $('conta-tag').textContent = ligada ? 'conectada' : 'não conectada'; $('conta-tag').className = 'tag ' + (ligada ? 'ok' : 'nao');
+      $('conta-desligada').hidden = ligada; $('conta-ligada').hidden = !ligada;
+      if (s.contaLiberada === false) {      // versão do pacote de compartilhar: sem o login da conta
+        $('conta-tag').textContent = 'estimativa local'; $('conta-tag').className = 'tag';
+        $('conta-desligada').hidden = true; $('conta-ligada').hidden = true; $('conta-texto').hidden = true; $('conta-pacote').hidden = false;
+      }
+      var u = s.uso || {};
+      $('uso-agora').innerHTML = u.fonte === 'nenhuma' || !u.fonte ? '<span class="apagado">Ainda sem dados de uso.</span>'
+        : 'Agora: sessão <b>' + pct(u.sessao) + '</b>, semana <b>' + pct(u.semana) + '</b> · fonte <b>' + esc(u.fonte) + '</b>' + (u.conta && u.conta.erro ? ' · <span style="color:var(--alerta)">' + esc(u.conta.erro) + '</span>' : '');
+      var h = s.hooks;
+      $('hooks-arq').textContent = h.arquivo;
+      $('hooks-tag').textContent = h.erro ? 'erro' : h.instalado ? 'instalados' : 'não instalados'; $('hooks-tag').className = 'tag ' + (h.erro ? 'erro' : h.instalado ? 'ok' : 'nao');
+      $('hooks-info').textContent = h.erro ? h.erro : (h.eventos || 0) + ' de ' + h.total + ' eventos ligados ao painel. Outros hooks seus no arquivo: ' + (h.outros || 0) + '.';
+      $('agente-info').textContent = 'Porta ' + s.porta + ' · memória do agente: ' + s.memoriaMb + ' MB.';
+      var mx = s.mixer;
+      if (mx) {
+        var okMx = mx.canais && mx.canais.length;
+        $('mx-tag').textContent = okMx ? 'conectado' : (mx.motivo || 'sem conexão'); $('mx-tag').className = 'tag ' + (okMx ? 'ok' : 'nao');
+        var chaveMx = (mx.canais || []).map(function (c) { return c.id; }).join(',');
+        if (okMx && chaveMx !== mxChave) {       // monta a lista uma vez, para não apagar o que você está digitando
+          mxChave = chaveMx;
+          $('mx-lista').innerHTML = mx.canais.map(function (c) {
+            return '<li><label style="margin:0;flex:1;justify-content:flex-start"><input type="checkbox" data-mx="' + c.id + '"' + (mx.ocultos.indexOf(c.id) < 0 ? ' checked' : '') + '> ' +
+              '<span style="min-width:150px">' + (c.lado === 'saida' ? 'Saída' : 'Entrada') + ' ' + esc(c.id.slice(1) * 1 + 1 + '') + (c.dispositivo ? ' · <span class="apagado">' + esc(c.dispositivo) + '</span>' : c.virtual ? ' · <span class="apagado">virtual</span>' : '') + '</span></label>' +
+              '<input type="text" data-mxn="' + c.id + '" value="' + esc(mx.nomes[c.id] || '') + '" placeholder="' + esc(c.nome) + '" maxlength="14" style="width:150px"></li>';
+          }).join('');
+          $('mx-teto').value = mx.teto;
+        }
+      }
+      var lims = (u.limites || []).filter(function (l) { return l && l.id; });
+      seguro('resolve', function () { rsPintar(s.resolve); });
+      seguro('apps', function () { apPintar(s.apps); });
+      ignorados.forEach(function (id) {             // desmarcado mas fora da leitura atual (ex.: a conta ainda não respondeu): continua na lista
+        if (!lims.some(function (l) { return l.id === id; })) lims.push({ id: id, nome: id === 'sessao' ? 'Sessão' : id === 'semana' ? 'Semana' : /^semana-/.test(id) ? 'Semana · ' + id.slice(7).charAt(0).toUpperCase() + id.slice(8) : id, pct: null });
+      });
+      var chaveLim = lims.map(function (l) { return l.id + ':' + (typeof l.pct === 'number' ? Math.round(l.pct) : '-'); }).join(',');
+      if (lims.length && chaveLim !== limChave) {    // só remonta quando muda um limite ou um %; as marcações em edição ficam em "ignorados"
+        limChave = chaveLim;
+        $('cansado-lista').innerHTML = lims.map(function (l) {
+          return '<li><label style="margin:0;flex:1;justify-content:flex-start"><input type="checkbox" data-lim="' + esc(l.id) + '"' + (ignorados.indexOf(l.id) < 0 ? ' checked' : '') + '> ' +
+            esc(l.nome || l.id) + ' <span class="apagado">· ' + (typeof l.pct === 'number' ? pct(l) : 'sem leitura agora') + '</span></label></li>';
+        }).join('');
+      }
+    }).catch(function () { $('resumo').textContent = 'O agente não está respondendo.'; });
+  }
+  // Uma parte do controle com erro não pode impedir as outras (em 10/12/2026 o cartão do Resolve quebrou e os Ajustes ficaram vazios).
+  function seguro(nome, f) { try { f(); } catch (e) { if (window.console) console.error('controle: a parte "' + nome + '" falhou', e); } }
+  // Os campos dos Ajustes são preenchidos uma vez só, com o que está gravado no agente. Só então o "Salvar ajustes" é liberado:
+  // salvar com os campos vazios gravaria o mínimo de cada um (brilho em 5%, PC parado em 0, lista de cansaço vazia).
+  function preencherAjustes(s) {
+    if (cfgPreenchida || !s.cfg) return;
+    ignorados = (s.cfg.cansadoIgnorar || []).slice();
+    ['nome', 'limiteCansado', 'minutosDormir', 'intensoFerramentas', 'brilho', 'brilhoOcioso', 'brilhoDormindo', 'pcParadoMin', 'brilhoPcParado'].forEach(function (k) { $('cfg-' + k).value = s.cfg[k]; });
+    $('cfg-privacidade').checked = !!s.cfg.privacidade;
+    var temas = s.temas || {};      // a lista vem do agente: um tema novo aparece aqui sozinho
+    $('cfg-tema').innerHTML = Object.keys(temas).map(function (id) { return '<option value="' + esc(id) + '">' + esc(temas[id]) + '</option>'; }).join('');
+    $('cfg-tema').value = s.cfg.tema;
+    var visuais = s.visuaisAbas || {};      // idem: um visual novo das abas aparece aqui sozinho
+    $('cfg-abas').innerHTML = Object.keys(visuais).map(function (id) { return '<option value="' + esc(id) + '">' + esc(visuais[id]) + '</option>'; }).join('');
+    $('cfg-abas').value = s.cfg.abas;
+    var formas = s.formasPastas || {};      // idem: as formas de abrir uma pasta do Deck
+    $('cfg-pastas').innerHTML = Object.keys(formas).map(function (id) { return '<option value="' + esc(id) + '">' + esc(formas[id]) + '</option>'; }).join('');
+    $('cfg-pastas').value = s.cfg.pastas;
+    if (s.quadros) { $('cfg-pastaQuadros').value = s.quadros.pasta || ''; $('cfg-pastaQuadros-padrao').textContent = s.quadros.padrao || ''; }
+    cfgPreenchida = true;
+    $('btn-cfg').disabled = false; $('btn-cfg').title = '';
+  }
+
+  $('testes').innerHTML = Object.keys(NOMES).map(function (k) { return '<button type="button" data-estado="' + k + '">' + NOMES[k] + '</button>'; }).join('');
+  document.addEventListener('change', function (ev) {
+    var id = ev.target.getAttribute && ev.target.getAttribute('data-lim'); if (!id) return;
+    ignorados = ignorados.filter(function (x) { return x !== id; });
+    if (!ev.target.checked) ignorados.push(id);
+  });
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.estado) return post('simular', { tipo: 'estado', estado: b.dataset.estado }).then(atualizar);
+    if (b.dataset.rem) return post('aparelho/remover', { id: b.dataset.rem }).then(atualizar);
+    if (b.dataset.rs) return rsMandar('resolve/definir', { alvo: b.dataset.rs, valor: b.dataset.v });
+    if (b.id === 'btn-rs-ler') return rsMandar('resolve/estado');
+    if (b.dataset.app) return apMandar(b.dataset.app);
+    var t = b.dataset.t;
+    if (t === 'comemorar') post('simular', { tipo: 'comemorar' });
+    else if (t === 'fala') post('simular', { tipo: 'fala', texto: 'Editando painel.js' });
+    else if (t === 'aviso') post('simular', { tipo: 'fala', texto: 'Houston, preciso de uma permissão.', importante: true });
+    else if (t === 'lista') post('simular', { tipo: 'estado', estado: 'trabalhando', progresso: { modo: 'lista', feitas: 3, total: 7, atual: 'Montando o servidor', inicio: Date.now() - 161000, acoes: 12 } }).then(atualizar);
+    else if (t === 'orbita') post('simular', { tipo: 'estado', estado: 'trabalhando', progresso: { modo: 'indeterminado', inicio: Date.now() - 161000, acoes: 12 } }).then(atualizar);
+    else if (t === 'normal') post('simular', { tipo: 'normal' }).then(atualizar);
+  });
+  $('btn-codigo').addEventListener('click', function () { post('codigo').then(atualizar); });
+  $('btn-login').addEventListener('click', function () {
+    var aba = window.open('about:blank', '_blank');
+    post('login/iniciar').then(function (j) { if (j.ok && j.url) { if (aba) aba.location = j.url; else location.href = j.url; } else if (aba) aba.close(); });
+  });
+  $('btn-concluir').addEventListener('click', function () {
+    post('login/concluir', { codigo: $('login-codigo').value }).then(function (j) { if (j.ok) { $('login-codigo').value = ''; avisar('Conta conectada.'); } atualizar(); });
+  });
+  $('btn-sair-conta').addEventListener('click', function () { post('login/sair').then(atualizar); });
+  $('btn-hooks').addEventListener('click', function () { post('hooks/instalar').then(function (j) { if (j.ok) avisar('Hooks instalados. Vale para as próximas sessões do Claude Code.'); atualizar(); }); });
+  $('btn-hooks-rem').addEventListener('click', function () { post('hooks/remover').then(function (j) { if (j.ok) avisar('Hooks removidos.'); atualizar(); }); });
+  $('btn-cfg').addEventListener('click', function () {
+    if (!cfgPreenchida) { avisar('Os ajustes ainda não chegaram do agente: espere um instante e tente de novo.'); return; }
+    post('config', { nome: $('cfg-nome').value, tema: $('cfg-tema').value, abas: $('cfg-abas').value, pastas: $('cfg-pastas').value, limiteCansado: $('cfg-limiteCansado').value, cansadoIgnorar: ignorados, minutosDormir: $('cfg-minutosDormir').value, intensoFerramentas: $('cfg-intensoFerramentas').value, brilho: $('cfg-brilho').value, brilhoOcioso: $('cfg-brilhoOcioso').value, brilhoDormindo: $('cfg-brilhoDormindo').value, pcParadoMin: $('cfg-pcParadoMin').value, brilhoPcParado: $('cfg-brilhoPcParado').value, fonteTitulo: $('cfg-fonteTitulo').value, fonteTexto: $('cfg-fonteTexto').value, fonteMono: $('cfg-fonteMono').value, privacidade: $('cfg-privacidade').checked })
+      .then(function (j) { if (j.ok) avisar('Ajustes salvos.'); atualizar(); });
+  });
+  // fontes: as listas são montadas de novo só quando a pasta muda (e nunca com uma delas aberta), guardando a escolha da tela
+  var fontesVistas = null;
+  function pintarFontes(s) {
+    var f = s.fontes; if (!f || !s.cfg) return;
+    var chave = (f.lista || []).join('|');
+    ['Titulo', 'Texto', 'Mono'].forEach(function (u) {
+      var sel = $('cfg-fonte' + u);
+      if (fontesVistas === chave || document.activeElement === sel) return;
+      var atual = fontesVistas === null ? (s.cfg['fonte' + u] || '') : sel.value;
+      sel.innerHTML = '<option value="">Padrão</option>' + (f.lista || []).map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+      sel.value = (f.lista || []).indexOf(atual) >= 0 ? atual : '';
+    });
+    fontesVistas = chave;
+  }
+  $('btn-fontes-pasta').addEventListener('click', function (ev) { ev.preventDefault(); post('fontes/pasta').then(function (j) { if (j.ok) avisar('Pasta das fontes aberta no Explorer.'); }); });
+  // clima: procura a cidade pelo nome (o agente pergunta ao open-meteo), escolhe na lista e liga; ou desliga
+  var climaAchadas = [];
+  function pintarClima(cl) {
+    var tag = $('cfg-clima-tag'), cid = cl && cl.cidade, ag = cl && cl.agora;
+    if (!cl) { tag.className = 'tag'; tag.textContent = 'não disponível'; return; }
+    tag.className = 'tag ' + (cid ? 'ok' : '');
+    tag.textContent = cid ? String(cid.nome).split(',')[0] + (ag && typeof ag.temp === 'number' ? ' · ' + ag.temp + '° agora' : ag && ag.erro ? ' · ' + ag.erro : '') : 'desligado';
+    tag.title = cid ? cid.nome : '';
+    $('btn-clima-desligar').hidden = !cid;
+  }
+  $('btn-clima-buscar').addEventListener('click', function () {
+    var b = this, t = $('cfg-clima-busca').value.trim();
+    if (t.length < 2) { avisar('Escreva o nome da cidade.'); return; }
+    b.disabled = true;
+    post('clima/buscar', { texto: t }).then(function (j) {
+      b.disabled = false;
+      if (!j.ok) return;      // o post já avisou
+      climaAchadas = j.cidades || [];
+      $('cfg-clima-lista-cx').hidden = !climaAchadas.length;
+      if (!climaAchadas.length) { avisar('Nenhuma cidade com esse nome.'); return; }
+      $('cfg-clima-lista').innerHTML = climaAchadas.map(function (c, i) { return '<option value="' + i + '">' + esc(c.nome) + '</option>'; }).join('');
+    });
+  });
+  $('cfg-clima-busca').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); $('btn-clima-buscar').click(); } });
+  $('btn-clima-usar').addEventListener('click', function () {
+    var c = climaAchadas[Number($('cfg-clima-lista').value)]; if (!c) return;
+    post('config', { clima: c }).then(function (j) { if (j.ok) { avisar('Clima ligado: ' + c.nome + '.'); $('cfg-clima-lista-cx').hidden = true; $('cfg-clima-busca').value = ''; setTimeout(atualizar, 2500); atualizar(); } });
+  });
+  $('btn-clima-desligar').addEventListener('click', function () { post('config', { clima: null }).then(function (j) { if (j.ok) { avisar('Clima desligado.'); atualizar(); } }); });
+  // a pasta dos quadros tem botão próprio: se o caminho não servir, o agente recusa só ela e diz por quê
+  $('btn-pastaQuadros').addEventListener('click', function () {
+    post('config', { pastaQuadros: $('cfg-pastaQuadros').value }).then(function (j) {
+      if (!j.ok) return;
+      avisar('Pasta dos quadros gravada.');
+      fetch('/api/admin/estado').then(function (r) { return r.json(); }).then(function (s) { if (s && s.quadros) $('cfg-pastaQuadros').value = s.quadros.pasta || ''; }).catch(function () { /* o campo fica como está */ });
+    });
+  });
+  $('btn-mx').addEventListener('click', function () {
+    var nomes = {}, ocultos = [];
+    [].forEach.call(document.querySelectorAll('[data-mxn]'), function (i) { if (i.value.trim()) nomes[i.getAttribute('data-mxn')] = i.value.trim(); });
+    [].forEach.call(document.querySelectorAll('[data-mx]'), function (c) { if (!c.checked) ocultos.push(c.getAttribute('data-mx')); });
+    post('mixer', { nomes: nomes, ocultos: ocultos, teto: $('mx-teto').value }).then(function (j) { if (j.ok) avisar('Mixer salvo.'); mxChave = ''; atualizar(); });
+  });
+  var armado = false;
+  $('btn-sair').addEventListener('click', function () {
+    if (!armado) { armado = true; this.textContent = 'Clique de novo para encerrar'; var b = this; setTimeout(function () { armado = false; b.textContent = 'Encerrar o agente'; }, 4000); return; }
+    post('sair').then(function () { avisar('Agente encerrado.'); });
+  });
+
+  /* ---------- Deck editável: a lista de teclas do celular. Aqui se monta a lista; quem confere e grava é o agente (agente\deck.js).
+     Nada é mandado enquanto se edita: só "Salvar Deck" grava, e aí o celular troca as teclas na hora.
+     Pastas: uma tecla com a ação "Pasta" carrega os seus próprios grupos (t.grupos). O cartão mostra uma lista por vez: a do Deck ou a de uma pasta
+     (dkCtx diz onde está a tecla-pasta aberta). As teclas de dentro são editadas do mesmo jeito; só não podem ser outra pasta. ---------- */
+  var DKI = window.DeckIcones || {}, dkBase = null, dkDef = null, dkAbertos = null, dkErros = [], dkArmado = false, dkSalvando = false;
+  var dkLayouts = null, dkLayLendo = false, dkLayErro = '';      // layouts salvos no Resolve: null = ainda não lidos (só são lidos pelo botão "Ler do Resolve")
+  var dkCtx = null, dkGuardadas = new WeakMap();      // dkGuardadas: os grupos de uma pasta que mudou de ação, para voltarem se ela virar pasta de novo
+  function dkCopia(o) { return JSON.parse(JSON.stringify(o)); }
+  function dkAcao(id) { var l = dkBase ? dkBase.acoes : []; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
+  function dkEhPasta(t) { var a = t ? dkAcao(t.acao) : null; return !!(a && a.pasta); }
+  // A tecla-pasta que está aberta no cartão (null = o cartão mostra o Deck) e a lista de grupos que está sendo editada agora.
+  function dkPasta() {
+    var g = dkCtx && dkDef ? dkDef[dkCtx.gi] : null, t = g ? g.teclas[dkCtx.ti] : null;
+    if (!dkEhPasta(t) || !t.grupos) { dkCtx = null; return null; }
+    return t;
+  }
+  function dkLista() { var p = dkPasta(); return p ? p.grupos : dkDef; }
+  function dkConta(grupos) { var n = 0; (grupos || []).forEach(function (g) { n += g.teclas.length; }); return n; }
+  function dkPastas() { var l = []; dkDef.forEach(function (g) { g.teclas.forEach(function (t) { if (dkEhPasta(t)) l.push(t); }); }); return l; }
+  function dkPlural(n, um, varios) { return n + ' ' + (n === 1 ? um : varios); }
+  function dkMudou() { return !!dkBase && JSON.stringify(dkDef) !== JSON.stringify(dkBase.grupos); }
+  function dkSvg(ico) { return '<svg viewBox="0 0 48 48" aria-hidden="true">' + (DKI[ico] || DKI.outro || '') + '</svg>'; }
+  // Atalho de teclado: o agente guarda "ctrl+shift+s"; aqui ele aparece como "Ctrl+Shift+S". O que foi escrito à mão fica como está até salvar.
+  var DK_BONITAS = { espaco: 'Espaço', pgup: 'PgUp', pgdn: 'PgDn', cima: '↑', baixo: '↓', esquerda: '←', direita: '→' };
+  function dkBonito(a) {
+    a = String(a || ''); if (!a || /[\sA-Z]/.test(a)) return a;
+    return a.split('+').map(function (p) { return Object.prototype.hasOwnProperty.call(DK_BONITAS, p) ? DK_BONITAS[p] : p.length === 1 ? p.toUpperCase() : p.charAt(0).toUpperCase() + p.slice(1); }).join('+');
+  }
+  function dkImg(t) { return t && typeof t.img === 'string' && /^[0-9a-f]{16}$/.test(t.img) ? t.img : ''; }
+  // Captura de atalho: o botão "Capturar" põe o campo à espera, e a próxima tecla (com os modificadores apertados) vira o atalho.
+  // O mapa do teclado (só em alguns navegadores) diz que sinal cada tecla tem sem Shift; sem ele, vale o que o navegador informa.
+  var dkPegando = null, dkMapa = null, dkImgAlvo = null;
+  try { if (navigator.keyboard && navigator.keyboard.getLayoutMap) navigator.keyboard.getLayoutMap().then(function (m) { dkMapa = m; }, function () {}); } catch (e) { /* sem mapa */ }
+  var DK_NOMEADAS = { Enter: 'enter', Escape: 'esc', Tab: 'tab', Space: 'espaco', Backspace: 'backspace', Delete: 'delete', Insert: 'insert', Home: 'home', End: 'end', PageUp: 'pgup', PageDown: 'pgdn', ArrowUp: 'cima', ArrowDown: 'baixo', ArrowLeft: 'esquerda', ArrowRight: 'direita' };
+  var DK_SINAIS = ',.;/\\\'[]-=' + String.fromCharCode(96);
+  function dkSoltar() { if (dkPegando) { dkPegando.classList.remove('pegando'); dkPegando = null; } }
+  function dkPegar(inp) { dkSoltar(); dkPegando = inp; inp.classList.add('pegando'); inp.focus(); inp.select(); avisar('Aperte o atalho agora, com Ctrl, Shift ou Alt se quiser.'); }
+  // Remoção que leva junto as teclas de uma pasta pede um segundo clique: o botão muda de texto por 4 s.
+  function dkArmar(b, texto) {
+    if (b.getAttribute('data-armado')) return true;
+    var antes = b.textContent; b.setAttribute('data-armado', '1'); b.textContent = texto;
+    setTimeout(function () { b.removeAttribute('data-armado'); b.textContent = antes; }, 4000);
+    return false;
+  }
+  function dkProblemas() {
+    var p = [], L = dkBase.limite;
+    var ver = function (lista, pasta) {      // pasta = o nome da pasta entre aspas, ou '' na lista do Deck
+      var onde = pasta ? ' da pasta ' + pasta : '';
+      lista.forEach(function (g, gi) {
+        var nomeG = String(g.nome || '').trim(), rot = (nomeG ? '"' + nomeG + '"' : String(gi + 1)) + onde;
+        if (!nomeG) p.push('O grupo ' + (gi + 1) + onde + ' está sem nome.');
+        if (!g.teclas.length) p.push('O grupo ' + rot + ' está sem teclas: remova o grupo ou ponha uma tecla nele.');
+        if (g.teclas.length > L.porGrupo) p.push('O grupo ' + rot + ' passou de ' + L.porGrupo + ' teclas.');
+        g.teclas.forEach(function (t) {
+          var a = dkAcao(t.acao), nome = String(t.nome || '').trim();
+          if (!nome) p.push('Há uma tecla sem nome no grupo ' + rot + '.');
+          if (a && a.caminho && !/^[a-z]:\\.+\.exe$/i.test(String(t.caminho || '').trim().replace(/^"(.*)"$/, '$1')))
+            p.push('A tecla "' + (t.nome || '?') + '" precisa do caminho completo de um programa (.exe) deste PC.');
+          if (a && a.layout && !String(t.layout || '').trim()) p.push('A tecla "' + (t.nome || '?') + '" precisa do nome de um layout salvo no Resolve.');
+          if (a && a.destino && !/^[a-z]:\\/i.test(String(t.destino || '').trim().replace(/^"(.*)"$/, '$1')))
+            p.push('A tecla "' + (t.nome || '?') + '" precisa do caminho completo de ' + (a.destino === 'pasta' ? 'uma pasta' : 'um arquivo') + ' deste PC, começando pela letra do disco.');
+          if (a && a.atalho && !String(t.teclas || '').trim()) p.push('A tecla "' + (t.nome || '?') + '" precisa de um atalho: use "Capturar" ou escreva, por exemplo, ctrl+shift+s.');
+          if (a && a.pasta && !pasta) {
+            if (!dkConta(t.grupos)) p.push('A pasta ' + (nome ? '"' + nome + '" ' : '') + 'está sem teclas: use "Editar as teclas da pasta" e ponha pelo menos uma, ou troque a ação da tecla.');
+            else ver(t.grupos, '"' + (nome || '?') + '"');
+          }
+        });
+      });
+    };
+    if (!dkDef.length) p.push('O Deck precisa de pelo menos uma tecla.');
+    if (dkPastas().length > L.pastas) p.push('O Deck aceita até ' + L.pastas + ' pastas.');
+    ver(dkDef, '');
+    return p;
+  }
+  function dkPintarRodape() {
+    var p = dkBase ? dkProblemas() : [], mudou = dkMudou();
+    $('dk-problemas').innerHTML = p.concat(dkErros).filter(function (x, i, l) { return l.indexOf(x) === i; }).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('');
+    $('btn-dk-salvar').disabled = !dkBase || !mudou || p.length > 0 || dkSalvando;
+    $('btn-dk-desfazer').disabled = !dkBase || !mudou || dkSalvando;
+    $('btn-dk-padrao').disabled = !dkBase || dkSalvando || (dkBase.padrao && !mudou);
+    $('btn-dk-anterior').disabled = !dkBase || dkSalvando || !dkBase.temAnterior;
+    $('btn-dk-grupo').disabled = !dkBase || dkLista().length >= dkBase.limite.grupos;
+    var tag = $('dk-tag');
+    if (!dkBase) { tag.className = 'tag'; tag.textContent = ''; return; }
+    var np = dkPastas().length;
+    tag.className = 'tag ' + (mudou ? 'nao' : 'ok');
+    tag.textContent = dkConta(dkDef) + ' de ' + (dkBase.limite.grupos * dkBase.limite.porGrupo) + ' teclas' + (np ? ' · ' + dkPlural(np, 'pasta', 'pastas') : '') + (mudou ? ' · mudanças não salvas' : dkBase.padrao ? ' · padrão' : '');
+  }
+  function dkDesenhar() {
+    if (!dkBase) { $('dk-ed').innerHTML = '<p class="apagado">Deck não disponível neste agente.</p>'; dkPintarRodape(); return; }
+    var L = dkBase.limite, pasta = dkPasta(), G = pasta ? pasta.grupos : dkDef, semVaga = !pasta && dkPastas().length >= L.pastas;
+    var optAcao = function (atual) {
+      var grupos = {}, ordem = [];
+      dkBase.acoes.forEach(function (a) {
+        if (a.pasta && pasta) return;      // dentro de uma pasta não existe outra pasta
+        if (!grupos[a.grupo]) { grupos[a.grupo] = []; ordem.push(a.grupo); } grupos[a.grupo].push(a);
+      });
+      return ordem.map(function (g) {
+        return '<optgroup label="' + esc(g) + '">' + grupos[g].map(function (a) {
+          return '<option value="' + esc(a.id) + '"' + (a.id === atual ? ' selected' : a.pasta && semVaga ? ' disabled' : '') + '>' + esc(a.rotulo) + '</option>';
+        }).join('') + '</optgroup>';
+      }).join('');
+    };
+    dkPegando = null;      // o desenho novo troca os campos: a captura de atalho que estivesse à espera acaba
+    var optIco = function (atual, img) { return '<option value="__img"' + (img ? ' selected' : '') + '>Imagem própria…</option>' + Object.keys(dkBase.icones).map(function (k) { return '<option value="' + esc(k) + '"' + (!img && k === atual ? ' selected' : '') + '>' + esc(dkBase.icones[k]) + '</option>'; }).join(''); };
+    var optPara = function (atual) { return (dkBase.janelas || [{ id: '', nome: '' }]).map(function (j) { return '<option value="' + esc(j.id) + '"' + (j.id === (atual || '') ? ' selected' : '') + '>' + esc(j.id ? 'Só no ' + j.nome + ' (ele vem para a frente antes)' : 'Vai para a janela que estiver na frente') + '</option>'; }).join(''); };
+    var optAbertos = '<option value="">' + (dkAbertos === null ? 'Lendo os programas abertos…' : dkAbertos.length ? 'Escolher entre os abertos agora…' : 'Nenhum programa aberto para escolher') + '</option>' +
+      (dkAbertos || []).map(function (a, i) { return '<option value="' + i + '">' + esc(a.nome) + '</option>'; }).join('');
+    var optLayouts = '<option value="">' + esc(dkLayLendo ? 'Lendo os layouts do Resolve…' : dkLayErro ? dkLayErro : dkLayouts === null ? 'Use "Ler do Resolve" para escolher' : dkLayouts.length ? 'Escolher entre os salvos no Resolve…' : 'O Resolve não tem layouts salvos') + '</option>' +
+      (dkLayouts || []).map(function (n, i) { return '<option value="' + i + '">' + esc(n) + '</option>'; }).join('');
+    var topo = !pasta ? '' : '<div class="dk-pasta-topo"><button type="button" data-dk="sair">‹ Voltar ao Deck</button><b>Pasta · ' + esc(String(pasta.nome || '').trim() || 'sem nome') + '</b>' +
+      '<span class="apagado">' + dkConta(G) + ' de ' + (L.grupos * L.porGrupo) + ' teclas. São as teclas que o celular mostra quando se toca nesta pasta.</span></div>';
+    $('dk-ed').innerHTML = topo + G.map(function (g, gi) {
+      return '<div class="dk-gr" data-dkg="' + gi + '"><div class="dk-gr-topo">' +
+        '<span class="dk-mv"><button type="button" class="dk-mini" data-dk="gsobe" title="Grupo para cima"' + (gi === 0 ? ' disabled' : '') + '>↑</button><button type="button" class="dk-mini" data-dk="gdesce" title="Grupo para baixo"' + (gi === G.length - 1 ? ' disabled' : '') + '>↓</button></span>' +
+        '<input type="text" data-dkc="gnome" maxlength="' + L.nomeGrupo + '" value="' + esc(g.nome) + '" aria-label="Nome do grupo" placeholder="Nome do grupo">' +
+        '<span class="apagado dk-n">' + g.teclas.length + ' de ' + L.porGrupo + ' teclas' + (g.teclas.length && g.teclas.length <= 2 ? ' · teclas largas' : '') + '</span>' +
+        '<span class="dk-mv"><button type="button" class="dk-mini" data-dk="add"' + (g.teclas.length >= L.porGrupo ? ' disabled' : '') + '>+ Tecla</button><button type="button" class="dk-mini perigo" data-dk="grm">Remover grupo</button></span></div>' +
+        (g.teclas.length ? g.teclas.map(function (t, ti) {
+          var primeiro = gi === 0 && ti === 0, ultimo = gi === G.length - 1 && ti === g.teclas.length - 1, a = dkAcao(t.acao), nd = dkConta(t.grupos), img = dkImg(t);
+          return '<div class="dk-tk" data-dkt="' + ti + '">' +
+            '<span class="dk-mv"><button type="button" class="dk-mini" data-dk="sobe" title="Mover para antes"' + (primeiro ? ' disabled' : '') + '>↑</button><button type="button" class="dk-mini" data-dk="desce" title="Mover para depois"' + (ultimo ? ' disabled' : '') + '>↓</button></span>' +
+            '<button type="button" class="dk-ic' + (img ? ' foto' : '') + '" data-dk="img" title="Usar uma imagem sua no lugar do ícone" aria-label="Usar uma imagem sua no lugar do ícone">' + (img ? '<img src="/deck-img/' + img + '.png" alt="" data-ico="' + esc(t.ico) + '">' : dkSvg(t.ico)) + '</button>' +
+            '<select class="dk-f-ico" data-dkc="ico" aria-label="Ícone">' + optIco(t.ico, img) + '</select>' +
+            '<input type="text" data-dkc="nome" maxlength="' + L.nome + '" value="' + esc(t.nome) + '" aria-label="Nome da tecla" placeholder="Nome na tecla">' +
+            '<select class="dk-f-acao" data-dkc="acao" aria-label="O que a tecla faz">' + optAcao(t.acao) + '</select>' +
+            '<button type="button" class="dk-mini perigo" data-dk="rm" title="Remover tecla">✕</button>' +
+            (a && a.caminho ? '<div class="dk-cam"><input type="text" data-dkc="caminho" maxlength="259" value="' + esc(t.caminho || '') + '" placeholder="C:\\Program Files\\...\\programa.exe" aria-label="Caminho do programa" spellcheck="false">' +
+              '<select data-dkc="aberto" aria-label="Escolher entre os programas abertos">' + optAbertos + '</select>' +
+              '<button type="button" class="dk-mini" data-dk="abertos" title="Ler de novo os programas abertos">↻</button></div>' : '') +
+            (a && a.layout ? '<div class="dk-cam"><input type="text" data-dkc="layout" maxlength="' + L.layout + '" value="' + esc(t.layout || '') + '" placeholder="Nome do layout, igual ao do Resolve" aria-label="Nome do layout salvo no Resolve" spellcheck="false">' +
+              '<select data-dkc="layoutsel" aria-label="Escolher entre os layouts salvos no Resolve">' + optLayouts + '</select>' +
+              '<button type="button" class="dk-mini" data-dk="layouts" title="Ler os layouts salvos no Resolve (ele precisa estar aberto num projeto)"' + (dkLayLendo ? ' disabled' : '') + '>Ler do Resolve</button></div>' : '') +
+            (a && a.destino ? '<div class="dk-cam dk-um"><input type="text" data-dkc="destino" maxlength="261" value="' + esc(t.destino || '') + '" placeholder="' + (a.destino === 'pasta' ? 'D:\\Pasta\\Subpasta' : 'D:\\Pasta\\arquivo.pdf') + '" aria-label="' + (a.destino === 'pasta' ? 'Caminho da pasta' : 'Caminho do arquivo') + '" spellcheck="false">' +
+              '<span class="apagado dk-n">' + (a.destino === 'pasta' ? 'Abre no Explorer.' : 'Abre no programa padrão dele.') + ' Para copiar o caminho no Explorer: Shift + botão direito → "Copiar como caminho".</span></div>' : '') +
+            (a && a.atalho ? '<div class="dk-cam dk-at"><input type="text" data-dkc="teclas" maxlength="60" value="' + esc(dkBonito(t.teclas)) + '" placeholder="ctrl+shift+s" aria-label="Atalho de teclado" spellcheck="false" autocomplete="off">' +
+              '<button type="button" class="dk-mini" data-dk="capturar" title="Clique e aperte o atalho no teclado. Os que o Windows ou o navegador tomam para si (Ctrl+Shift+Esc, Alt+Tab, Ctrl+W, Ctrl+T, Alt+F4) não chegam aqui: escreva à mão, por exemplo ctrl+shift+esc.">Capturar</button>' +
+              '<select data-dkc="para" aria-label="Para que janela vai o atalho">' + optPara(t.para) + '</select></div>' : '') +
+            (img ? '<div class="dk-pst"><span class="apagado">Imagem própria no lugar do ícone.</span><button type="button" class="dk-mini" data-dk="img">Trocar a imagem…</button><button type="button" class="dk-mini" data-dk="semimg">Tirar a imagem</button></div>' : '') +
+            (a && a.pasta && !pasta ? '<div class="dk-pst"><span class="apagado">' + (nd ? dkPlural(nd, 'tecla', 'teclas') + ' em ' + dkPlural((t.grupos || []).length, 'grupo', 'grupos') : 'Pasta vazia') + '</span>' +
+              '<button type="button" class="dk-mini" data-dk="entrar">Editar as teclas da pasta ▸</button></div>' : '') +
+            '</div>';
+        }).join('') : '<div class="dk-vazio apagado">Sem teclas. Use "+ Tecla".</div>') + '</div>';
+    }).join('') + (pasta && !G.length ? '<p class="apagado">Pasta sem grupos. Use "+ Grupo na pasta" e depois "+ Tecla".</p>' : '');
+    $('btn-dk-grupo').textContent = pasta ? '+ Grupo na pasta' : '+ Grupo';
+    var pr = $('dk-problema'); pr.hidden = !dkBase.problema; pr.textContent = dkBase.problema || '';
+    dkPintarRodape();
+  }
+  // fica = continuar dentro da pasta que estava aberta (depois de salvar); nos outros casos a lista mudou inteira e o cartão volta para o Deck
+  function dkReceber(j, fica) { if (j && j.ok && j.deck) { dkBase = j.deck; dkDef = dkCopia(j.deck.grupos); dkErros = []; if (!fica) dkCtx = null; dkDesenhar(); return true; } return false; }
+  function dkLerAbertos() { return post('deck/abertos').then(function (j) { dkAbertos = j.ok && j.programas ? j.programas : []; if (dkBase) dkDesenhar(); }); }
+  // os layouts só são lidos quando pedido: a leitura fala com o Resolve (com a timeline tocando ela espera 2,5 s e desiste)
+  function dkLerLayouts() {
+    if (dkLayLendo) return;
+    dkLayLendo = true; dkLayErro = ''; dkDesenhar();
+    post('deck/layouts').then(function (j) {
+      dkLayLendo = false;
+      if (j && j.ok && j.layouts) { dkLayouts = j.layouts; if (!j.layouts.length) avisar('O Resolve não tem nenhum layout salvo. Salve um em Workspace → Layout Presets → Save Layout as Preset…'); }
+      else dkLayErro = (j && j.erro) || 'Não consegui ler os layouts do Resolve.';
+      if (dkBase) dkDesenhar();
+    });
+  }
+  function dkOnde(alvo) { var g = alvo.closest('.dk-gr'), t = alvo.closest('.dk-tk'); return { gi: g ? Number(g.getAttribute('data-dkg')) : -1, ti: t ? Number(t.getAttribute('data-dkt')) : -1 }; }
+
+  $('dk-ed').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-dk]'); if (!b || !dkBase) return;
+    var o = dkOnde(b), G = dkLista(), g = G[o.gi], ac = b.getAttribute('data-dk'), L = dkBase.limite, t, x, n;
+    if (ac === 'abertos') { dkAbertos = null; dkDesenhar(); dkLerAbertos(); return; }
+    if (ac === 'layouts') { dkLerLayouts(); return; }
+    if (ac === 'sair') { dkCtx = null; dkDesenhar(); return; }
+    if (!g) return;
+    if (ac === 'img' || ac === 'semimg' || ac === 'capturar') {
+      t = g.teclas[o.ti]; if (!t) return;
+      if (ac === 'img') { dkImgAlvo = t; $('dk-arq-img').value = ''; $('dk-arq-img').click(); }
+      else if (ac === 'semimg') { delete t.img; dkErros = []; dkDesenhar(); }
+      else { x = b.parentNode.querySelector('input[data-dkc="teclas"]'); if (x) dkPegar(x); }
+      return;
+    }
+    if (ac === 'entrar') { t = g.teclas[o.ti]; if (dkCtx || !dkEhPasta(t)) return; if (!t.grupos) t.grupos = []; dkCtx = { gi: o.gi, ti: o.ti }; dkDesenhar(); return; }
+    if (ac === 'gsobe' && o.gi > 0) { x = G[o.gi - 1]; G[o.gi - 1] = g; G[o.gi] = x; }
+    else if (ac === 'gdesce' && o.gi < G.length - 1) { x = G[o.gi + 1]; G[o.gi + 1] = g; G[o.gi] = x; }
+    else if (ac === 'grm') {
+      n = 0; g.teclas.forEach(function (k) { if (dkEhPasta(k)) n += dkConta(k.grupos); });
+      if (n && !dkArmar(b, 'Remover o grupo e ' + dkPlural(n, 'tecla', 'teclas') + ' de pasta?')) return;
+      G.splice(o.gi, 1);
+    }
+    else if (ac === 'add' && g.teclas.length < L.porGrupo) { g.teclas.push({ nome: 'Programa', ico: 'app', acao: 'programa', caminho: '' }); if (dkAbertos === null) dkLerAbertos(); }
+    else if (ac === 'rm') {
+      t = g.teclas[o.ti]; n = dkEhPasta(t) ? dkConta(t.grupos) : 0;
+      if (n && !dkArmar(b, 'Remover a pasta e ' + (n === 1 ? 'a tecla' : 'as ' + n + ' teclas') + ' de dentro?')) return;
+      g.teclas.splice(o.ti, 1);
+    }
+    else if (ac === 'sobe') {
+      if (o.ti > 0) { t = g.teclas[o.ti]; g.teclas[o.ti] = g.teclas[o.ti - 1]; g.teclas[o.ti - 1] = t; }
+      else if (o.gi > 0) { if (G[o.gi - 1].teclas.length >= L.porGrupo) { avisar('O grupo de cima já tem ' + L.porGrupo + ' teclas.'); return; } G[o.gi - 1].teclas.push(g.teclas.shift()); }
+    } else if (ac === 'desce') {
+      if (o.ti < g.teclas.length - 1) { t = g.teclas[o.ti]; g.teclas[o.ti] = g.teclas[o.ti + 1]; g.teclas[o.ti + 1] = t; }
+      else if (o.gi < G.length - 1) { if (G[o.gi + 1].teclas.length >= L.porGrupo) { avisar('O grupo de baixo já tem ' + L.porGrupo + ' teclas.'); return; } G[o.gi + 1].teclas.unshift(g.teclas.pop()); }
+    } else return;
+    dkErros = []; dkDesenhar();
+  });
+  // texto: atualiza sem redesenhar, para não perder o cursor
+  $('dk-ed').addEventListener('input', function (ev) {
+    var c = ev.target.getAttribute('data-dkc'), o = dkOnde(ev.target), G = dkBase ? dkLista() : null; if (ev.target.tagName !== 'INPUT' || !G || !G[o.gi]) return;
+    if (c === 'gnome') G[o.gi].nome = ev.target.value;
+    else if (c === 'nome' && G[o.gi].teclas[o.ti]) G[o.gi].teclas[o.ti].nome = ev.target.value;
+    else if (c === 'caminho' && G[o.gi].teclas[o.ti]) G[o.gi].teclas[o.ti].caminho = ev.target.value;
+    else if (c === 'layout' && G[o.gi].teclas[o.ti]) G[o.gi].teclas[o.ti].layout = ev.target.value;
+    else if (c === 'destino' && G[o.gi].teclas[o.ti]) G[o.gi].teclas[o.ti].destino = ev.target.value;
+    else if (c === 'teclas' && G[o.gi].teclas[o.ti]) G[o.gi].teclas[o.ti].teclas = ev.target.value;
+    dkErros = []; dkPintarRodape();
+  });
+  // captura de atalho: com o campo à espera, a tecla apertada (e os modificadores) vira o atalho da tecla do Deck
+  $('dk-ed').addEventListener('keydown', function (ev) {
+    if (!dkPegando || ev.target !== dkPegando) return;
+    var k = ev.key, c = ev.code, tecla = '', ch, o, G, t, txt;
+    if (k === 'Control' || k === 'Shift' || k === 'Alt' || k === 'AltGraph' || k === 'Meta' || k === 'OS' || k === 'CapsLock' || k === 'NumLock' || k === 'ScrollLock' || k === 'ContextMenu') { if (k === 'Alt') ev.preventDefault(); return; }
+    ev.preventDefault(); ev.stopPropagation();
+    if (ev.metaKey) { avisar('A tecla Windows não entra em atalho do Deck.'); return; }
+    if (ev.getModifierState && ev.getModifierState('AltGraph')) { avisar('AltGr não entra em atalho do Deck: use Ctrl, Shift ou Alt.'); return; }
+    if (/^Key[A-Z]$/.test(c)) tecla = /^[a-z]$/i.test(k) ? k.toLowerCase() : c.slice(3).toLowerCase();
+    else if (/^Digit[0-9]$/.test(c)) tecla = c.slice(5);
+    else if (/^F([1-9]|1[0-2])$/.test(c)) tecla = c.toLowerCase();
+    else if (Object.prototype.hasOwnProperty.call(DK_NOMEADAS, c)) tecla = DK_NOMEADAS[c];
+    else {
+      ch = (dkMapa && dkMapa.get(c)) || (!ev.shiftKey && k.length === 1 ? k : '');
+      if (ch && ch.length === 1 && DK_SINAIS.indexOf(ch) >= 0) tecla = ch;
+    }
+    if (!tecla) { avisar('Essa tecla não entra em atalho do Deck. Valem letras, números, F1 a F12, setas, Enter, Esc, Tab, Espaço, Backspace, Delete, Insert, Home, End, PgUp, PgDn e os sinais , . ; / \\ \' [ ] - ='); return; }
+    txt = (ev.ctrlKey ? 'ctrl+' : '') + (ev.shiftKey ? 'shift+' : '') + (ev.altKey ? 'alt+' : '') + tecla;
+    o = dkOnde(dkPegando); G = dkBase ? dkLista() : null; t = G && G[o.gi] ? G[o.gi].teclas[o.ti] : null;
+    if (t) { t.teclas = txt; dkPegando.value = dkBonito(txt); }
+    dkSoltar(); dkErros = []; dkPintarRodape();
+  });
+  $('dk-ed').addEventListener('focusout', function (ev) { if (ev.target === dkPegando) dkSoltar(); });
+  // imagem própria que não carregou (apagada do disco): o quadrinho volta ao desenho do ícone
+  $('dk-ed').addEventListener('error', function (ev) {
+    var im = ev.target, pai = im && im.tagName === 'IMG' ? im.parentNode : null;
+    if (pai && pai.classList.contains('dk-ic')) { pai.classList.remove('foto'); pai.innerHTML = dkSvg(im.getAttribute('data-ico')); }
+  }, true);
+  // imagem própria: o arquivo escolhido é reduzido aqui para um PNG quadrado pequeno (inteiro, centrado, com o fundo transparente) e só esse PNG vai para o agente
+  $('dk-arq-img').addEventListener('change', function () {
+    var f = this.files && this.files[0], alvo = dkImgAlvo; dkImgAlvo = null;
+    if (!f || !alvo || !dkBase) return;
+    if (!/^image\/(png|jpeg|webp|gif|bmp)$/.test(f.type)) { avisar('Escolha uma imagem PNG, JPG, WebP, GIF ou BMP.'); return; }
+    if (f.size > 20 * 1024 * 1024) { avisar('Imagem grande demais (mais de 20 MB).'); return; }
+    var url = URL.createObjectURL(f), im = new Image();
+    im.onerror = function () { URL.revokeObjectURL(url); avisar('Não consegui abrir essa imagem.'); };
+    im.onload = function () {
+      var lado = (dkBase.limite && dkBase.limite.imgLado) || 128, cv = document.createElement('canvas'), cx, e, w, h, b64 = '';
+      if (!im.naturalWidth || !im.naturalHeight) { URL.revokeObjectURL(url); avisar('Não consegui abrir essa imagem.'); return; }
+      cv.width = cv.height = lado; cx = cv.getContext('2d');
+      e = Math.min(lado / im.naturalWidth, lado / im.naturalHeight); w = Math.max(1, Math.round(im.naturalWidth * e)); h = Math.max(1, Math.round(im.naturalHeight * e));
+      cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+      cx.drawImage(im, Math.round((lado - w) / 2), Math.round((lado - h) / 2), w, h);
+      URL.revokeObjectURL(url);
+      try { b64 = cv.toDataURL('image/png').split(',')[1] || ''; } catch (x) { b64 = ''; }
+      if (!b64) { avisar('Não consegui preparar essa imagem.'); return; }
+      post('deck/imagem', { png: b64 }).then(function (j) {
+        if (!j || !j.ok || !j.img) return;      // o post já avisou
+        alvo.img = j.img; dkErros = []; dkDesenhar();
+      });
+    };
+    im.src = url;
+  });
+  $('dk-ed').addEventListener('change', function (ev) {
+    var c = ev.target.getAttribute('data-dkc'), o = dkOnde(ev.target), G = dkBase ? dkLista() : null; if (ev.target.tagName !== 'SELECT' || !G || !G[o.gi]) return;
+    var t = G[o.gi].teclas[o.ti], antes, nova, a; if (!t) return;
+    if (c === 'ico') {
+      // "Imagem própria…" abre a escolha do arquivo; escolher um desenho tira a imagem
+      if (ev.target.value === '__img') { dkImgAlvo = t; $('dk-arq-img').value = ''; $('dk-arq-img').click(); dkDesenhar(); return; }
+      t.ico = ev.target.value; delete t.img;
+    }
+    else if (c === 'para') t.para = ev.target.value;
+    else if (c === 'acao') {
+      antes = dkAcao(t.acao); nova = dkAcao(ev.target.value); if (!nova) return;
+      // pasta só na lista do Deck e só enquanto houver vaga (o menu já esconde ou desliga a opção; isto é a segunda tranca)
+      if (nova.pasta && !(antes && antes.pasta) && (dkCtx || dkPastas().length >= dkBase.limite.pastas)) { dkDesenhar(); return; }
+      // nome e ícone acompanham a ação enquanto ainda forem os sugeridos
+      if (!String(t.nome || '').trim() || (antes && t.nome === antes.nome)) t.nome = nova.nome;
+      if (!antes || t.ico === antes.ico) t.ico = nova.ico;
+      t.acao = nova.id;
+      if (!nova.caminho) delete t.caminho; else { if (t.caminho == null) t.caminho = ''; if (dkAbertos === null) dkLerAbertos(); }
+      if (!nova.layout) delete t.layout; else if (t.layout == null) t.layout = '';
+      if (!nova.destino) delete t.destino; else if (t.destino == null || !antes || antes.destino !== nova.destino) t.destino = '';      // de pasta para arquivo o caminho não serve mais
+      if (!nova.atalho) { delete t.teclas; delete t.para; } else { if (t.teclas == null) t.teclas = ''; if (t.para == null) t.para = ''; }
+      // as teclas de dentro acompanham a ação "Pasta": saem quando a tecla vira outra coisa e voltam se ela virar pasta de novo antes de salvar
+      if (!nova.pasta && t.grupos) { dkGuardadas.set(t, t.grupos); delete t.grupos; }
+      if (nova.pasta && !t.grupos) t.grupos = dkGuardadas.get(t) || [{ nome: 'Grupo 1', teclas: [] }];
+    } else if (c === 'aberto') {
+      a = (dkAbertos || [])[Number(ev.target.value)]; if (ev.target.value === '' || !a) return;
+      t.caminho = a.caminho;
+      if (!String(t.nome || '').trim() || t.nome === 'Programa') t.nome = a.nome.slice(0, dkBase.limite.nome);
+    } else if (c === 'layoutsel') {
+      a = (dkLayouts || [])[Number(ev.target.value)]; if (ev.target.value === '' || typeof a !== 'string') return;
+      t.layout = a;
+      if (!String(t.nome || '').trim() || t.nome === 'Layout') t.nome = a.slice(0, dkBase.limite.nome);
+    } else return;
+    dkErros = []; dkDesenhar();
+  });
+  $('btn-dk-grupo').addEventListener('click', function () {
+    var G = dkBase ? dkLista() : null;
+    if (G && G.length < dkBase.limite.grupos) { G.push({ nome: 'Grupo ' + (G.length + 1), teclas: [] }); dkErros = []; dkDesenhar(); }
+  });
+  $('btn-dk-desfazer').addEventListener('click', function () { if (dkBase) { dkDef = dkCopia(dkBase.grupos); dkErros = []; dkCtx = null; dkDesenhar(); } });
+  $('btn-dk-salvar').addEventListener('click', function () {
+    if (!dkBase || dkSalvando) return;
+    dkSalvando = true; dkPintarRodape();
+    // o caminho colado do Explorer costuma vir entre aspas: vai sem elas (também nas teclas de dentro das pastas)
+    var lista = dkCopia(dkDef), limpar = function (gs) { gs.forEach(function (g) { g.teclas.forEach(function (t) { if (typeof t.caminho === 'string') t.caminho = t.caminho.trim().replace(/^"(.*)"$/, '$1').trim(); if (typeof t.layout === 'string') t.layout = t.layout.trim(); if (typeof t.destino === 'string') t.destino = t.destino.trim().replace(/^"(.*)"$/, '$1').trim(); if (typeof t.teclas === 'string') t.teclas = t.teclas.trim(); if (t.grupos) limpar(t.grupos); }); }); };
+    limpar(lista);
+    post('deck/gravar', { grupos: lista }).then(function (j) {
+      dkSalvando = false;
+      if (dkReceber(j, true)) avisar('Deck salvo. O celular já mostra a lista nova.'); else { dkErros = j.erros || (j.erro ? [j.erro] : []); dkPintarRodape(); }
+    });
+  });
+  $('btn-dk-padrao').addEventListener('click', function () {
+    var b = this;
+    if (!dkArmado) { dkArmado = true; b.textContent = 'Clique de novo para voltar ao padrão'; setTimeout(function () { dkArmado = false; b.textContent = 'Voltar ao padrão'; }, 4000); return; }
+    dkArmado = false; b.textContent = 'Voltar ao padrão';
+    post('deck/padrao').then(function (j) { if (dkReceber(j)) avisar('Deck de volta às cinco teclas padrão. A lista de antes ficou guardada em "Versão anterior".'); });
+  });
+  $('btn-dk-anterior').addEventListener('click', function () { post('deck/anterior').then(function (j) { if (dkReceber(j)) avisar('Voltou a lista de antes da última gravação.'); }); });
+  window.addEventListener('beforeunload', function (ev) { if (dkMudou()) { ev.preventDefault(); ev.returnValue = ''; } });
+  post('deck/ler').then(function (j) { if (!dkReceber(j)) dkDesenhar(); });
+
+  atualizar(); setInterval(atualizar, 4000);
+})();
+</script>
+</body>
+</html>

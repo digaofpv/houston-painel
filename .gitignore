@@ -1,0 +1,12 @@
+# Nunca entra no repositório: token da conta, pareamentos, ajustes, registro, Deck, imagens das teclas, fontes, quadros
+dados/
+
+# Dependências (npm install) e helpers compilados (node instalar.js --bandeja)
+node_modules/
+*.exe
+
+# O instalador gerado por node empacotar.js (é refeito a qualquer hora)
+compartilhar/*.zip
+
+# Temporários
+*.tmp

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-BR" data-abas="poster">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Houston</title>
+<link rel="stylesheet" href="painel.css">
+</head>
+<body>
+<!-- a nebulosa da cena fica aqui, fixa atrás das três páginas: na base ela é o fundo do Cosmo; nas abas do visual Pôster, o fundo dos cartões -->
+<div class="fundo" id="fundo" aria-hidden="true"></div>
+<div class="trilho" id="trilho">
+<div class="app" id="app" data-estado="dormindo">
+  <!-- a cena do mascote (nave, Cosmo, planetas) cobre a tela inteira, por trás dos números; a nebulosa dela fica no #fundo -->
+  <div id="cosmo" class="cena" aria-hidden="true"></div>
+  <section class="palco" id="palco" aria-label="Mascote">
+    <canvas id="arte" class="camada" hidden></canvas>
+    <div id="vazio" class="vazio" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="2.5"/><ellipse cx="27" cy="24" rx="9" ry="8" fill="none" stroke="currentColor" stroke-width="2.5"/></svg><span id="vazio-nome"></span></div>
+    <div class="balao" id="balao" hidden><p id="balao-txt"></p></div>
+  </section>
+
+  <section class="lado" id="lado">
+    <header class="topo">
+      <div class="esq">
+        <div class="estado" id="estado-nome">Dormindo</div>
+        <div class="pc" id="pc" hidden aria-label="Uso e temperatura do PC"></div>
+      </div>
+      <div class="hora">
+        <div class="relogio" id="relogio">--:--</div>
+        <div class="data" id="data"></div>
+      </div>
+    </header>
+    <div class="uso" id="aneis"></div>
+    <div class="extras" id="extras"></div>
+    <footer class="fonte" id="fonte">Sem dados de uso</footer>
+  </section>
+
+  <section class="barra" id="barra" hidden aria-label="Progresso da tarefa">
+    <div class="pista" id="pista">
+      <svg class="terra" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#17456b" stroke="#7fd4ff" stroke-width="2"/><path d="M8 14 q4 -7 10 -2 q-1 4 -5 4 q-3 0 -5 -2z" fill="#7be0a3"/><path d="M16 23 q3 -4 7 -1" fill="none" stroke="#7be0a3" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <div class="linha"><div class="paradas" id="paradas"></div>
+        <div class="foguete" id="foguete"><svg viewBox="-16 -8 30 16" aria-hidden="true"><path class="fogo" d="M-7 -2.6 L-14 0 L-7 2.6 Z" fill="#ff7a3c"/><path d="M-7 -4.2 L3 -4.2 Q11 0 3 4.2 L-7 4.2 Z" fill="#f1f3f7"/><path d="M2.4 -4.2 Q11.4 0 2.4 4.2 Z" fill="#ff5a3c"/><circle cx="-2" cy="0" r="1.7" fill="#2bb3c0"/></svg></div>
+      </div>
+      <svg class="lua" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="#cfd6e4"/><circle cx="12" cy="13" r="3" fill="#aab4cb"/><circle cx="20" cy="20" r="2" fill="#aab4cb"/><circle cx="20" cy="11" r="1.4" fill="#aab4cb"/></svg>
+    </div>
+    <div class="legenda" id="legenda"></div>
+  </section>
+</div>
+
+<!-- página à direita da base: todos os limites e a contagem de tokens.
+     O desenho das duas abas vem de data-abas no <html> (Controle → Ajustes → Visual das abas); a marcação é a mesma nos três visuais. -->
+<section class="pag pag-uso" id="pag-uso" aria-label="Uso detalhado">
+  <header class="tit" aria-hidden="true"><b>Uso</b><span>detalhado</span></header>
+  <div class="col cartao c-lim">
+    <h2><span>Limites</span></h2>
+    <ul class="limites" id="lista-limites"></ul>
+    <div class="orig" id="origens-bloco" hidden>
+      <h2><span>Semana por origem</span></h2>
+      <div class="tira" id="origens-tira" aria-hidden="true"></div>
+      <ul class="partes origem" id="origens"></ul>
+    </div>
+    <p class="fonte" id="fonte2"></p>
+  </div>
+  <div class="col cartao c-tok">
+    <h2><span>Tokens neste PC</span></h2>
+    <dl class="tokens" id="tokens"></dl>
+    <div class="graf">
+      <div class="dias" id="dias" aria-hidden="true"></div>
+      <p class="eixo"><span>30 dias atrás</span><em>últimos 7 dias</em><span>hoje</span></p>
+    </div>
+    <p class="nota" id="nota-usd"></p>
+  </div>
+  <div class="col cartao c-mod">
+    <h2><span>Por modelo</span><em>7 e 30 dias</em></h2>
+    <div class="tira" id="modelos-tira" aria-hidden="true"></div>
+    <ul class="partes modelos" id="modelos"></ul>
+  </div>
+  <p class="nota pe" id="nota-usd2"></p>
+</section>
+
+<!-- página à direita do Uso: o PC agora. CPU, GPU e RAM com os últimos 2 minutos, espaço dos discos, clima e o que está tocando.
+     Como nas outras abas, o desenho vem de data-abas; a marcação é a mesma nos três visuais. -->
+<section class="pag pag-pc" id="pag-pc" aria-label="PC agora">
+  <header class="tit" aria-hidden="true"><b>PC</b><span id="pp-sub">agora</span></header>
+  <div class="col cartao c-cpu"><h2><span>CPU</span><em id="pp-cpu-nome"></em></h2><div class="pm"><b id="pp-cpu-u">–</b><small id="pp-cpu-t"></small></div><div class="hist" id="pp-cpu-h" aria-hidden="true"></div></div>
+  <div class="col cartao c-gpu"><h2><span>GPU</span><em id="pp-gpu-nome"></em></h2><div class="pm"><b id="pp-gpu-u">–</b><small id="pp-gpu-t"></small></div><div class="hist" id="pp-gpu-h" aria-hidden="true"></div></div>
+  <div class="col cartao c-ram"><h2><span>RAM</span></h2><div class="pm"><b id="pp-ram-u">–</b><small id="pp-ram-t"></small></div><div class="hist" id="pp-ram-h" aria-hidden="true"></div></div>
+  <div class="col cartao c-dis"><h2><span>Discos</span><em>livre</em></h2><ul class="limites discos" id="pp-discos"></ul></div>
+  <div class="col cartao c-cli"><h2><span>Clima</span><em id="pp-cidade"></em></h2><div class="cl" id="pp-clima"></div></div>
+  <div class="col cartao c-toc"><h2><span>Tocando</span><em id="pp-app"></em></h2>
+    <p class="tc-tit" id="pp-tit"></p><p class="tc-art" id="pp-art"></p>
+    <div class="tc-bot">
+      <button type="button" data-midia="anterior" aria-label="Faixa anterior"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 9h5v30H9zM39 9v30L16 24z"/></svg></button>
+      <button type="button" data-midia="play" id="pp-play" aria-label="Tocar ou pausar"><svg viewBox="0 0 48 48" aria-hidden="true"><path id="pp-play-ico" d="M15 9l24 15-24 15z"/></svg></button>
+      <button type="button" data-midia="proxima" aria-label="Próxima faixa"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M34 9h5v30h-5zM9 9v30l23-15z"/></svg></button>
+    </div>
+  </div>
+</section>
+<!-- página à esquerda da base: mixer do Voicemeeter -->
+<section class="pag pag-mixer" id="pag-mixer" aria-label="Mixer do Voicemeeter">
+  <header class="tit" aria-hidden="true"><b>Mixer</b></header>
+  <div class="mx-topo"><h2>Mixer</h2><span class="mx-info" id="mx-info"></span><button type="button" class="mx-trava" id="mx-trava" aria-pressed="false" hidden>Travar</button></div>
+  <div class="mx-canais" id="mx-canais"></div>
+  <p class="mx-aviso" id="mx-aviso" hidden></p>
+</section>
+<!-- página à esquerda do mixer: deck de atalhos (as teclas vêm do PC; o painel só avisa qual foi apertada) -->
+<section class="pag pag-deck" id="pag-deck" aria-label="Deck de atalhos">
+  <header class="tit" aria-hidden="true"><b id="dk-tit">Deck</b><span id="dk-sub">atalhos</span></header>
+  <div class="dk-topo"><h2 id="dk-h2">Deck</h2><span class="dk-info" id="dk-info"></span><button type="button" class="dk-trava" id="dk-trava" aria-pressed="false" hidden>Travar</button><button type="button" class="dk-volta" id="dk-volta" hidden>‹ Deck</button></div>
+  <div class="dk-grupos" id="dk-grupos"></div>
+  <p class="dk-aviso" id="dk-aviso" hidden></p>
+  <!-- pasta aberta na forma "popup": uma folha por cima do Deck. Nas outras duas formas (página e gaveta) a pasta é desenhada dentro de dk-grupos e sai pelo botão dk-volta. -->
+  <div class="dk-pop" id="dk-pop" hidden>
+    <div class="dk-pop-cx" role="dialog" aria-label="Pasta do Deck">
+      <div class="dk-pop-topo"><b id="dk-pop-nome"></b><span id="dk-pop-info"></span><button type="button" id="dk-pop-fecha">Fechar</button></div>
+      <div class="dk-grupos" id="dk-pgrupos"></div>
+    </div>
+  </div>
+</section>
+</div>
+<!-- véu preto por cima das páginas: é ele que escurece o painel conforme o estado (o painel.js regula a opacidade) -->
+<div class="veu" id="veu" aria-hidden="true"></div>
+
+<nav class="pontos" id="pontos" aria-label="Páginas"><button type="button" data-pag="-2" aria-label="Deck"></button><button type="button" data-pag="-1" aria-label="Mixer"></button><button type="button" class="ativo" data-pag="0" aria-label="Mascote"></button><button type="button" data-pag="1" aria-label="Uso detalhado"></button><button type="button" data-pag="2" aria-label="PC agora"></button></nav>
+
+<div class="folha" id="historico" hidden>
+  <h2>Últimas mensagens</h2>
+  <ol id="historico-lista"></ol>
+  <p class="dica" id="tela-info"></p>
+  <p class="dica">Toque para fechar</p>
+</div>
+
+<div class="folha parear" id="parear" hidden>
+  <h2>Parear com o PC</h2>
+  <p>Abra o controle no PC e digite o código de 6 números que aparece lá.</p>
+  <form id="parear-form" autocomplete="off">
+    <input id="parear-codigo" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" aria-label="Código de pareamento">
+    <button type="submit">Parear</button>
+  </form>
+  <p class="erro" id="parear-erro" role="alert"></p>
+</div>
+
+<div class="minimo" id="minimo" hidden><span id="minimo-relogio">--:--</span><small>PC fora do ar. Tentando reconectar.</small></div>
+<div class="pilula" id="pilula" hidden>Reconectando…</div>
+
+<script>
+  // Vigia: se o painel não iniciar (arquivo incompleto no meio de uma atualização, por exemplo),
+  // a página se recarrega sozinha até dar certo. Assim o celular nunca fica travado numa versão quebrada.
+  setInterval(function () { if (!window.__painelOk) location.reload(); }, 8000);
+</script>
+<script src="cosmo-poster.js"></script>
+<script src="deck-icones.js"></script>
+<script src="painel.js"></script>
+</body>
+</html>

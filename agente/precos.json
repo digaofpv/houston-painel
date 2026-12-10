@@ -1,0 +1,29 @@
+{
+  "atualizadoEm": "2026-11-03",
+  "fonte": "Tabela de preços da API da Anthropic, em dólares por milhão de tokens",
+  "observacao": "Serve só para estimar quanto o uso custaria na API. Edite os valores se a tabela mudar; o agente recalcula sozinho. 'leitura' é o preço da leitura de cache; sem esse campo vale 10% da entrada. Escrita de cache: 1,25x a entrada (5 minutos) e 2x (1 hora). Modo rápido: 2x.",
+  "escrita5m": 1.25,
+  "escrita1h": 2,
+  "leituraPadrao": 0.1,
+  "rapido": 2,
+  "modelos": [
+    { "id": "claude-fable-5-2", "entrada": 8, "saida": 40, "leitura": 0.2 },
+    { "id": "claude-mythos-5-2", "entrada": 8, "saida": 40, "leitura": 0.2 },
+    { "id": "claude-fable-5-1", "entrada": 10, "saida": 50 },
+    { "id": "claude-mythos-5-1", "entrada": 10, "saida": 50 },
+    { "id": "claude-fable-5", "entrada": 10, "saida": 50 },
+    { "id": "claude-mythos-5", "entrada": 10, "saida": 50 },
+    { "id": "claude-opus-5-5", "entrada": 4, "saida": 20, "leitura": 0.2 },
+    { "id": "claude-opus-5", "entrada": 5, "saida": 25 },
+    { "id": "claude-opus-4-8", "entrada": 5, "saida": 25 },
+    { "id": "claude-opus-4-7", "entrada": 5, "saida": 25 },
+    { "id": "claude-opus-4-6", "entrada": 5, "saida": 25 },
+    { "id": "claude-opus-4-5", "entrada": 5, "saida": 25 },
+    { "id": "claude-sonnet-5-5", "entrada": 2, "saida": 10, "leitura": 0.1 },
+    { "id": "claude-sonnet-5", "entrada": 2, "saida": 10 },
+    { "id": "claude-sonnet-4-6", "entrada": 3, "saida": 15 },
+    { "id": "claude-sonnet-4-5", "entrada": 3, "saida": 15 },
+    { "id": "claude-haiku-5-5", "entrada": 0.1, "saida": 0.5 },
+    { "id": "claude-haiku-4-5", "entrada": 1, "saida": 5 }
+  ]
+}

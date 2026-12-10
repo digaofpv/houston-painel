@@ -1,0 +1,3 @@
+# Projeto só de Windows: os arquivos ficam no repositório exatamente como estão no disco
+# (os .cmd com CRLF e os .vbs em UTF-16 não podem ser convertidos)
+* -text
