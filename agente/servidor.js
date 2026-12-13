@@ -12,6 +12,7 @@ const { PAINEL, DADOS, PACOTE, PADRAO, TEMAS, temTema, ABAS, temAbas, PASTAS, te
 const { cidadeValida } = require('./clima');
 const fontes = require('./fontes');
 const hooks = require('./hooks');
+const doacao = require('./doacao');
 
 const TIPOS = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -310,6 +311,8 @@ class Servidor {
       const partiu = req.headers['sec-fetch-site'];
       if (partiu !== undefined && partiu !== 'same-origin' && partiu !== 'none') { this.recusa('controle chamado por outro site', req); res.writeHead(403); return res.end(); }
       if (req.method === 'GET' && caminho === '/api/admin/estado') return json(await this.painelAdmin());
+      // "Apoiar o projeto": o Pix de doação só existe no controle do PC; a página pede uma vez ao abrir
+      if (req.method === 'GET' && caminho === '/api/admin/doacao') return json(await doacao.dados());
       if (req.method !== 'POST' || req.headers['x-painel'] !== '1' || !ehJson) { res.writeHead(403); return res.end(); }
       // a imagem de uma tecla do Deck (PNG pequeno, em base64) é o único pedido do controle que passa de 64 KB
       const corpo = (await lerCorpo(req, caminho === '/api/admin/deck/imagem' ? 256 * 1024 : 64 * 1024).catch(() => null)) || {};

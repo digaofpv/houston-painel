@@ -60,6 +60,18 @@ button.dk-ic{display:block;cursor:pointer} .dk-ic.foto{padding:0;overflow:hidden
 #dk-problemas li{justify-content:flex-start}
 #dk-problema{color:var(--sol)}
 select:focus-visible{outline:2px solid var(--gelo);outline-offset:2px}
+/* cartão "Apoiar o projeto" (Pix de doação; só aqui no controle do PC, nunca no celular) */
+.doa-cor{color:var(--alerta)}
+.doa-link{color:var(--tinta);text-decoration:none;border:1px solid var(--linha);border-radius:99px;padding:2px 12px;font-size:.88rem;white-space:nowrap}
+.doa-link:hover{border-color:var(--alerta)}
+.doa-cx{display:flex;gap:22px;align-items:center}
+.doa-qr{width:184px;height:184px;flex:none;border-radius:10px;overflow:hidden;background:#fff}
+.doa-qr svg{width:100%;height:100%;display:block}
+.doa-txt{min-width:0;flex:1}
+.doa-txt a{color:var(--gelo)}
+#doa-msg{color:var(--ok);min-height:1.5em;margin:8px 0 4px}
+#doa-reserva{width:100%;margin-top:6px;font-family:Consolas,monospace;font-size:.85rem}
+@media (max-width:640px){.doa-cx{flex-direction:column;align-items:flex-start}}
 [hidden]{display:none!important}
 @media (max-width:900px){.dk-tk{grid-template-columns:auto 40px minmax(0,1fr) auto}.dk-tk .dk-f-ico{display:none}.dk-tk .dk-f-acao{grid-column:2 / -1}.dk-cam{grid-column:1 / -1;grid-template-columns:minmax(0,1fr) auto}.dk-cam input{grid-column:1 / -1}.dk-pst{grid-column:1 / -1}.dk-gr-topo{grid-template-columns:auto minmax(0,1fr) auto}.dk-n{display:none}}
 @media (max-width:820px){.grade{grid-template-columns:minmax(0,1fr)}}
@@ -69,7 +81,7 @@ select:focus-visible{outline:2px solid var(--gelo);outline-offset:2px}
 <main>
   <header>
     <h1 id="titulo">Controle do painel</h1>
-    <span class="sub" id="resumo"></span>
+    <span class="linha"><span class="sub" id="resumo"></span><a href="#apoiar" class="doa-link" id="doa-atalho" hidden><span class="doa-cor" aria-hidden="true">♥</span> Apoiar o projeto</a></span>
   </header>
 
   <div class="grade">
@@ -226,6 +238,25 @@ select:focus-visible{outline:2px solid var(--gelo);outline-offset:2px}
       <h2>Agente</h2>
       <p id="agente-info" class="apagado"></p>
       <button type="button" class="perigo" id="btn-sair">Encerrar o agente</button>
+    </section>
+
+    <section class="larga" id="apoiar" hidden>
+      <h2><span class="doa-cor" aria-hidden="true">♥</span> Apoiar o projeto</h2>
+      <div class="doa-cx">
+        <div class="doa-qr" id="doa-qr" role="img" aria-label="QR Code do Pix de doação"></div>
+        <div class="doa-txt">
+          <p>O Houston é gratuito. Se ele te poupou tempo, considere apoiar com um Pix de <b>R$ <span class="doa-valor"></span></b> (ou o valor que quiser).</p>
+          <p class="apagado">Aponte a câmera do app do banco para o QR Code, ou copie o código e cole no app do banco em "Pix copia e cola".</p>
+          <div class="linha">
+            <button type="button" class="forte" id="btn-doa-codigo">Copiar Pix copia e cola (R$ <span class="doa-valor"></span>)</button>
+            <button type="button" id="btn-doa-chave">Copiar só a chave (qualquer valor)</button>
+          </div>
+          <p id="doa-msg" role="status"></p>
+          <input type="text" id="doa-reserva" readonly hidden aria-label="Texto para copiar com Ctrl+C">
+          <p class="apagado" style="margin:0 0 6px">Chave Pix (aleatória): <code id="doa-chave"></code></p>
+          <p style="margin:0"><b>Obrigado!</b> <a href="#" id="doa-autor" target="_blank" rel="noopener"></a></p>
+        </div>
+      </div>
     </section>
   </div>
 </main>
@@ -825,6 +856,37 @@ select:focus-visible{outline:2px solid var(--gelo);outline-offset:2px}
   $('btn-dk-anterior').addEventListener('click', function () { post('deck/anterior').then(function (j) { if (dkReceber(j)) avisar('Voltou a lista de antes da última gravação.'); }); });
   window.addEventListener('beforeunload', function (ev) { if (dkMudou()) { ev.preventDefault(); ev.returnValue = ''; } });
   post('deck/ler').then(function (j) { if (!dkReceber(j)) dkDesenhar(); });
+
+  // "Apoiar o projeto": o Pix de doação vem do agente uma vez só (não muda com ele ligado). Sem resposta, o cartão fica escondido.
+  var doa = null;
+  function doaCopiar(texto, aviso) {
+    var msg = $('doa-msg'), cx = $('doa-reserva');
+    function feito() { cx.hidden = true; msg.style.color = ''; msg.textContent = aviso; }
+    function reserva() {        // sem a área de transferência do navegador: tenta o jeito antigo e, se não der, deixa o texto selecionado para o Ctrl+C
+      var t = document.createElement('textarea'), deu = false;
+      t.value = texto; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      try { deu = document.execCommand('copy'); } catch (e) { deu = false; }
+      document.body.removeChild(t);
+      if (deu) return feito();
+      cx.value = texto; cx.hidden = false; cx.focus(); cx.select();
+      msg.style.color = 'var(--sol)'; msg.textContent = 'Não consegui copiar sozinho: o texto está selecionado abaixo, é só apertar Ctrl+C.';
+    }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(texto).then(feito, reserva); else reserva();
+  }
+  fetch('/api/admin/doacao').then(function (r) { return r.json(); }).then(function (d) {
+    if (!d || !d.chave || !d.codigo) return;
+    doa = d;
+    var valor = String(d.valor || '').replace('.', ',');
+    [].forEach.call(document.querySelectorAll('.doa-valor'), function (e) { e.textContent = valor; });
+    $('doa-qr').innerHTML = d.qr || '';
+    $('doa-qr').hidden = !d.qr;
+    $('doa-chave').textContent = d.chave;
+    if (d.autor && /^https:\/\//.test(d.autor.url)) { $('doa-autor').textContent = d.autor.nome; $('doa-autor').href = d.autor.url; }
+    $('apoiar').hidden = false; $('doa-atalho').hidden = false;
+  }).catch(function () { /* agente sem a rota: o cartão fica escondido */ });
+  $('btn-doa-codigo').addEventListener('click', function () { if (doa) doaCopiar(doa.codigo, 'Código copiado: cole no app do banco, em Pix copia e cola.'); });
+  $('btn-doa-chave').addEventListener('click', function () { if (doa) doaCopiar(doa.chave, 'Chave copiada: no app do banco, Pix com chave, e escolha o valor.'); });
 
   atualizar(); setInterval(atualizar, 4000);
 })();

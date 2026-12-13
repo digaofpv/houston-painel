@@ -288,6 +288,19 @@ const admin = (acao, corpo) => fetch(base + '/api/admin/' + acao, { method: 'POS
   console.log('\nServidor, pareamento e WebSocket');
   const st = await fetch(base + '/api/admin/estado').then(r => r.json());
   conferir('controle responde no PC', st.nome === 'Houston' && /^\d{6}$/.test(st.codigo.valor) && st.qr.indexOf('<svg') >= 0);
+  // "Apoiar o projeto" (12/12/2026): o Pix de doação, com a mesma chave e o mesmo código do Drive Enviar e Baixar, só no controle do PC
+  const doa = await fetch(base + '/api/admin/doacao').then(r => r.json()).catch(() => ({}));
+  const doaMod = require('./doacao'), PIX_DRIVE = '00020126580014br.gov.bcb.pix0136d03514da-0d0b-4faf-a602-9535738eb698520400005303986540510.005802BR5909DIGAO FPV6008CURITIBA62070503***63046569';
+  conferir('doação: o controle recebe a chave, o valor e o Pix copia e cola igual ao do Drive Enviar e Baixar, com o QR em SVG',
+    doa.chave === 'd03514da-0d0b-4faf-a602-9535738eb698' && doa.valor === '10.00' && doa.codigo === PIX_DRIVE && String(doa.qr).indexOf('<svg') === 0 && doa.autor && /^https:\/\//.test(doa.autor.url), JSON.stringify(doa).slice(0, 160));
+  conferir('doação: o código Pix confere o próprio CRC e limpa nome e cidade como o BR Code pede',
+    doaMod.crc16(PIX_DRIVE.slice(0, -4)) === PIX_DRIVE.slice(-4) && doaMod.crc16('123456789') === '29B1' &&
+    doaMod.codigoPix(doaMod.CHAVE, 'Jão Água/Ç', 'Vila Fictícia do Sul', null, 'ABC') === '00020126580014br.gov.bcb.pix0136d03514da-0d0b-4faf-a602-9535738eb6985204000053039865802BR5909Jao AguaC6015Vila Ficticia d62070503ABC63045751');
+  const doaFora = await new Promise(res => { const r = require('http').request({ host: '127.0.0.1', port: PORTA, path: '/api/admin/doacao', headers: { 'Sec-Fetch-Site': 'cross-site' } }, x => { x.resume(); res(x.statusCode); }); r.on('error', () => res(0)); r.end(); });
+  const lerP = f => { try { return fs.readFileSync(path.join(PAINEL, f), 'utf8'); } catch (e) { return ''; } };
+  conferir('doação: só no controle do PC (cartão no admin.html; nada no painel do celular; leitura disparada por outro site é recusada)',
+    doaFora === 403 && lerP('admin.html').indexOf('id="apoiar"') > 0 && lerP('admin.html').indexOf("fetch('/api/admin/doacao')") > 0 &&
+    ['index.html', 'painel.js', 'painel.css'].every(f => { const t = lerP(f); return t && !/doacao|doação|br\.gov\.bcb\.pix|d03514da/i.test(t); }), String(doaFora));
   const semCab = await fetch(base + '/api/admin/sair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
   conferir('controle recusa POST sem o cabeçalho próprio', semCab.status === 403, String(semCab.status));
   const hostFalso = await new Promise(res => { const r = require('http').request({ host: '127.0.0.1', port: PORTA, path: '/api/admin/estado', headers: { Host: 'malvado.exemplo' } }, x => res(x.statusCode)); r.end(); });
